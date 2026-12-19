@@ -41,7 +41,7 @@ jobs:
         with: { name: zrzuty-ekranu, path: shots }
 
   windows:
-    name: Windows x64 (NSIS .exe + MSI)
+    name: Windows x64 (instalator NSIS .exe)
     needs: test
     runs-on: windows-latest
     env:
@@ -55,7 +55,7 @@ jobs:
         with: { workspaces: "src-tauri -> target" }
       - run: npm ci || npm install
       - name: Budowanie (WASAPI współdzielony + wyłączny; ASIO wyłączone)
-        run: npx tauri build --bundles nsis,msi
+        run: npx tauri build --bundles nsis
       - name: Podpis Authenticode (tylko jeśli skonfigurowano sekrety z certyfikatem)
         if: env.HAS_WIN_CERT == 'true'
         env:
@@ -65,7 +65,7 @@ jobs:
         run: |
           [IO.File]::WriteAllBytes("cert.pfx", [Convert]::FromBase64String($env:WIN_CERT))
           $st = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
-          Get-ChildItem src-tauri/target/release/bundle -Recurse -Include *.exe,*.msi | ForEach-Object {
+          Get-ChildItem src-tauri/target/release/bundle -Recurse -Include *.exe | ForEach-Object {
             & $st.FullName sign /f cert.pfx /p $env:WIN_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 $_.FullName }
       - name: Autotest silnika na runnerze (bez urządzenia audio może zgłosić brak wyjścia)
         continue-on-error: true
@@ -76,7 +76,6 @@ jobs:
           name: Blue-Hour-Windows-x64
           path: |
             src-tauri/target/release/bundle/nsis/*.exe
-            src-tauri/target/release/bundle/msi/*.msi
 
   macos:
     name: macOS ${{ matrix.arch }} (.dmg + .app)
@@ -86,10 +85,10 @@ jobs:
       matrix:
         include:
           - arch: aarch64
-            runner: macos-14
+            runner: macos-latest
             target: aarch64-apple-darwin
           - arch: x64
-            runner: macos-14
+            runner: macos-latest
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.runner }}
     env:
