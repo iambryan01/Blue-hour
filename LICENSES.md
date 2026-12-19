@@ -1,5 +1,15 @@
 # Blue Hour – Piano Studio 2.0 • licencje i autorstwo
 
+## Fonty interfejsu (dołączone offline, `ui/fonts/`)
+- Instrument Sans, Instrument Serif – SIL Open Font License 1.1
+- IBM Plex Mono – SIL Open Font License 1.1
+Teksty licencji: `ui/fonts/OFL-*.txt`.
+
+## Kierunek wizualny
+Przeprojektowanie interfejsu wykonano według metody „unslop” autorstwa Damira Sokolovsky’ego (@heydamir), licencja CC BY 4.0.
+Ikony interfejsu narysowane w stylu lucide (ISC).
+
+
 ## Kod aplikacji
 Kod źródłowy Blue Hour (katalogi `engine/`, `src-tauri/`, `ui/`, `scripts/`, `tests/`) – licencja MIT
 (właściciel projektu może ją zmienić przed publikacją; projekt nie został opublikowany).

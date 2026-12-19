@@ -114,3 +114,27 @@ export class Attempt {
     else if (this.verdict === null) this.verdict = 'wrong';
   }
 }
+
+// Wyjaśnienie błędu bez zdradzania klawiszy: nazywa, który składnik akordu się nie zgadza.
+const DEG_NAME = ['prymy', 'nony małej', 'sekundy/nony', 'tercji małej', 'tercji wielkiej', 'kwarty', 'kwinty zmniejszonej', 'kwinty', 'kwinty zwiększonej / seksty małej', 'seksty', 'septymy małej', 'septymy wielkiej'];
+const DEG_NOM = ['pryma', 'nona mała', 'sekunda/nona', 'tercja mała', 'tercja wielka', 'kwarta', 'kwinta zmniejszona', 'kwinta', 'kwinta zwiększona / seksta mała', 'seksta', 'septyma mała', 'septyma wielka'];
+export function explainWrong(played, target, rootPc, mode) {
+  const rel = a => [...new Set(a.map(n => pc(n - rootPc)))];
+  const p = rel(played), t = rel(target);
+  const missing = t.filter(x => !p.includes(x)), extra = p.filter(x => !t.includes(x));
+  if (mode === 'line') return 'To inny dźwięk. Posłuchaj frazy jeszcze raz i zaśpiewaj ją, zanim zagrasz.';
+  if (!missing.length && !extra.length) {
+    if (mode === 'inversion') return 'Dobre dźwięki, ale w basie leży inny składnik niż w zadaniu.';
+    return 'Dobre dźwięki, ale układ jest inny niż w zadaniu (kolejność od dołu).';
+  }
+  const parts = [];
+  // pary typu: jest septyma wielka zamiast małej
+  for (const m of missing) {
+    const near = extra.find(x => Math.abs(x - m) === 1 || Math.abs(x - m) === 11);
+    if (near !== undefined) { parts.push(`jest ${DEG_NOM[near]}, a powinna być ${DEG_NOM[m]}`); extra.splice(extra.indexOf(near), 1); }
+    else parts.push(`brakuje ${DEG_NAME[m]}`);
+  }
+  for (const e of extra) parts.push(`zbędna ${DEG_NOM[e]}`);
+  const s = parts.join('; ');
+  return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}

@@ -1,4 +1,4 @@
-# Blue Hour 2.0 – raport z realizacji
+# Blue Hour – raport z realizacji (2.0 i 2.1)
 
 Data: 19.12.2026. Środowisko budowania: Linux x86_64 (2 rdzenie, bez karty dźwiękowej, bez klawiatury MIDI, bez macOS i Windows).
 
@@ -71,3 +71,58 @@ Fizyczna klawiatura MIDI, szybkie repetycje na prawdziwym mechanizmie, zmiana po
 - **Interfejs** w przeglądarce działa jako podgląd bez dźwięku (do testów); to nie jest wersja dla użytkownika.
 - **Opisy lekcji** podają przykłady od C (jak w 1.3); w innej tonacji nad opisem pojawia się mapa „Dm7 → Em7…”, a kroki, cele, klawiatura i korekty są w pełni transponowane.
 - **Ocena improwizacji** to podpowiedzi (frazy, pauzy, motywy, trafienia w dźwięki akordu na mocnych częściach, puls), bez punktów za muzykalność.
+
+---
+
+# Wersja 2.1 – przebudowa lekcji, interaktywny słownik, nowy interfejs
+
+Data: 19.12.2026. Zakres zgodnie z poleceniem: wyłącznie interfejs/UX, struktura lekcji i słownik. Silnik audio/MIDI, ocena akordów i zapis postępu nie zmieniły się (te same testy silnika przechodzą, ścieżka MIDI → dźwięk nietknięta).
+
+## Co zmieniono
+
+**Lekcje (wszystkie 52)** – każda ma teraz 4 etapy z paskiem `01 Teoria · 02 Przykład · 03 Ćwiczenie · 04 Sprawdź się`:
+- nagłówek „Nauczysz się …” (napisany dla każdej z 52 lekcji) i „Na co zwrócić uwagę” do przykładu (też 52);
+- **Teoria**: „Po co to?”, „Jak to działa”, akordy/dźwięki lekcji z przyciskami „Zobacz na pianinie” (podświetla dużą klawiaturę) i „Posłuchaj”, „W prawdziwej muzyce”, przycisk „Przejdź do przykładu”. Lekcja „Maj7 kontra 7” rozpisana dokładnie wg przykładu z polecenia (C-dur → +B = Cmaj7, 11 półtonów → B♭ = C7, 10 półtonów, porównanie, „Porównaj oba akordy”), z uwzględnieniem wybranej tonacji;
+- **Przykład**: demonstracja na klawiaturze (bursztynowe klawisze, nieoceniane), każdy akord „Razem / Po kolei”, opis różnicy między kolejnymi akordami („C, E, G zostają · B → B♭ (półton w dół)”);
+- **Ćwiczenie**: tryb skupienia (panel kursu chowa się, przycisk w lewym górnym rogu go przywraca), jedna instrukcja, duży symbol celu, pasek postępu kroków, runda 1 z podpowiedziami (przełącznik) i runda 2 z pamięci, natychmiastowa korekta słowna, „Wróć do teorii” bez utraty postępu;
+- **Sprawdź się**: inna tonacja, bez podświetleń i bez nut celu; błąd opisany składnikiem („Grasz F7. Jest septyma mała, a powinna być septyma wielka.”) zamiast pokazania klawiszy; w lekcjach z co najmniej dwoma rodzajami akordów – rozpoznanie ze słuchu (3 rundy, klawisze się nie świecą, błędna odpowiedź wyjaśniona); na końcu podsumowanie: pojęcia z lekcji, wynik, stan opanowania, zastosowanie, następny krok. W lekcjach bez sensu dla quizu słuchowego quizu nie ma.
+- Zgodność: etapy zapisują się w tych samych fazach postępu co w 2.0 (z podpowiedzią / z pamięci / inna tonacja), więc stary postęp i powtórki działają bez migracji.
+
+**Słownik** – zakładka „Słownik” i klikalne pojęcia w lekcjach:
+- **162 hasła** w 8 kategoriach (Podstawy muzyki 20, Interwały 19, Akordy 22, Harmonia 21, Voicingi i technika gry 18, Skale i improwizacja 27, Rytm 16, Jazz i style 19), centralna baza `ui/js/glossary.js` z unikalnymi identyfikatorami;
+- każde hasło: nazwa PL i EN, skróty/symbole, prosta definicja, szczegóły („Dokładniej”), przykład, miniatura klawiatury, odsłuch (kolejno/razem, czasem porównanie dwóch układów), gdzie się to spotyka, powiązane pojęcia, lekcje (wskazane ręcznie + wykryte w tekstach lekcji);
+- wyszukiwanie na żywo po PL, EN, skrócie i symbolu, bez polskich znaków („polton”, „m7b5”, „half-diminished”), filtr kategorii, lista alfabetyczna;
+- rozpoznawanie pojęć w tekście: odmiana polska (rdzeń + końcówka), frazy wielowyrazowe mają pierwszeństwo („septyma wielka” to jedno pojęcie, nie „septyma” + „wielka”), symbole akordów (Cmaj7, Dm7, C/E, Bø7 – pojedyncza litera nie jest linkiem), brak fałszywych trafień typu „na sekundę”, „F-dur”; link tylko przy pierwszym wystąpieniu w akapicie, bez linku do samego siebie;
+- okno definicji: kropkowane podkreślenie, małe okno przy pojęciu, **nigdy nie zmienia widoku** – lekcja, etap, przewinięcie, postęp ćwiczenia, przełącznik podpowiedzi, połączenie MIDI i dźwięk zostają; zagnieżdżone pojęcia w tym samym oknie z okruszkami (wstecz: przycisk, Alt+← lub Backspace; Esc zamyka wszystko, fokus wraca na pojęcie); odsłuch w oknie idzie ścieżką demonstracji, więc nie jest oceniany;
+- poprawki teorii: interwał septymy ≠ akord septymowy, maj7 ≠ 7, ø7 (septyma mała) ≠ °7 (septyma zmniejszona, B𝄫), pryma ≠ bas, akord ≠ voicing, skala ≠ tonacja, blues jako gatunek i jako forma; zapis międzynarodowy C D E F G A B / B♭ z wyjaśnieniem polskiego H/B.
+
+**Interfejs (metoda „unslop”)** – kierunek: *sala prób po zmroku; cierpliwy, nocny, dokładny*:
+- jedna neutralna rampa barw, jeden akcent (mięta = to, co masz zagrać), błękit tylko dla granych nut, bursztyn dla demonstracji; bez gradientów, poświat, emoji i znaczków;
+- typografia: Instrument Sans (interfejs), Instrument Serif (tytuły lekcji), IBM Plex Mono (liczby i metadane), dołączone offline; siatka 4 px;
+- karty zastąpione sekcjami oddzielonymi linią; mniej zaokrągleń; ikony liniowe jednej wielkości;
+- znak rozpoznawczy: nazwy nut jako małe klawisze z kości słoniowej; klawiatura rysowana jak klawisze (kość słoniowa/heban);
+- duże, czytelne z odległości symbole: cel w ćwiczeniu 72 px, odczyt „Masz zagrać/Grasz” 40 px;
+- usunięte symbole dekoracyjne (▶ ■ ● ✓ ✗) z przycisków i komunikatów, spójne separatory „·”.
+
+**Naprawione przy okazji (znalezione w testach)**:
+- zatrzymanie demonstracji zostawiało „zawieszone” paski na pasku nut nad klawiaturą;
+- w egzaminie „Powtórz ze słuchu” klawisze demonstracji się świeciły, zdradzając odpowiedź – teraz tylko dźwięk;
+- przejście do innej zakładki i powrót do „Kurs” zaczynało lekcję od teorii – teraz wraca ta sama lekcja, etap, runda i miejsce na stronie.
+
+## Testy (symulacja, bez fizycznej klawiatury)
+
+| Zestaw | Wynik |
+|---|---|
+| Node (`node --test tests/*.test.mjs`) | **31/31** (22 dotychczasowe + 9 nowych dla słownika: kompletność 162 haseł, spójność odnośników, wymagane pojęcia, odmiana i frazy, symbole akordów, linkowanie, wyszukiwanie, poprawność interwałów ø7/°7/septym, „Nauczysz się” w 52 lekcjach) |
+| Silnik (`cargo test --release`) | **12/12** (bez zmian) |
+| Chrome/Playwright (`tests/ui/ui_flow.py`) | **54/54** |
+
+Test UI przechodzi scenariusz początkującego punkt po punkcie: otwarcie → lekcja „Maj7 kontra 7” → teoria → klik „septyma wielka” → definicja (PL/EN/skrót, pianino) → „Posłuchaj” → klik „półton” w definicji (to samo okno, okruszki) → Alt+← → Tab po oknie → Esc (to samo przewinięcie, etap i fokus) → przykład (demo nieoceniane) → ćwiczenie z symulowanym MIDI → widoczny cel i zagrany C7 → korekta „Masz B♭. Zostaw C, E i G…” → poprawka → definicja akordu w trakcie ćwiczenia (postęp zachowany) → powrót do teorii i z powrotem → runda z pamięci → sprawdzian w innej tonacji z opisem błędu bez klawiszy → słuch → podsumowanie. Dodatkowo: wszystkie 52 lekcje × 4 etapy renderują się bez pustych pól, słownik (wyszukiwanie PL/EN/bez znaków/symbol, kategorie, hasło), powrót do lekcji po słowniku, regresja dotychczasowych funkcji (odczyt, pedał, egzamin, restart, sesja dnia, jam z nagraniem i eksportem MIDI, swobodna gra, ustawienia), 1280×720, 1366×768, 1440×900, 1920×1080 bez wystających elementów, brak błędów JavaScript.
+
+Zrzuty ekranu przeglądałem po każdej rundzie poprawek (m.in. teoria, okno definicji, ćwiczenie z błędem, podsumowanie, słownik, egzamin, jam).
+
+## Ograniczenia
+- Wszystkie testy UI to symulacja MIDI w Chrome; na fizycznej klawiaturze i w natywnym oknie WebView2/WKWebView nowy interfejs nie był przeze mnie sprawdzony.
+- Teksty teorii dla 51 lekcji poza wzorcową są zbudowane z tych samych opisów co w 2.0 (plus nowe „Nauczysz się” i „Na co zwrócić uwagę”) – mają wszystkie elementy etapów, ale nie są rozpisane krok po kroku tak szczegółowo jak „Maj7 kontra 7”.
+- Rozpoznawanie pojęć opiera się na regułach odmiany, a nie na pełnym słowniku fleksyjnym – rzadkie formy mogą nie zostać podlinkowane (nie powoduje to błędnych linków, sprawdzone testami na typowych formach).
+- Słownik ma 162 hasła z listy kategorii z polecenia i wszystkich pojęć użytych w kursie; nie jest encyklopedią jazzu.

@@ -2,7 +2,7 @@
 import { pc } from './theory.js';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
-const COL = { bg: '#0d1220', grid: '#1d2536', c: '#2a3550', white: '#eeeae0', black: '#0f131c', played: '#8fb0ff', pedal: '#5f7bc7', target: '#9fe8c3', demo: '#c9b6ff', hint: '#6fbf98', label: '#202838' };
+const COL = { bg: '#07080d', grid: '#11141c', c: '#1a1e28', white: '#ede7da', white2: '#ddd5c5', black: '#15171d', black2: '#2a2d36', played: '#8fb0ff', pedal: '#5f7bc7', target: '#9fe8c3', demo: '#f0c38e', hint: '#6fbf98', label: '#17181d' };
 
 export class Keys {
   constructor(roll, keys, { onDown, onUp }) {
@@ -105,7 +105,7 @@ export class Keys {
     for (let i = 1; i < 6; i++) x.fillRect(0, h - ((now / 1000 * this.speed) % this.speed) - i * this.speed, w, 1);
     for (const k of this.keys) {
       if (pc(k.n) === 0 && !k.black) { x.fillStyle = COL.c; x.fillRect(k.x, 0, 1, h); }
-      if (this.target.has(k.n) && !this.hideTargets) { x.fillStyle = 'rgba(159,232,195,.13)'; x.fillRect(k.x + 1, 0, k.w - 2, h); }
+      if (this.target.has(k.n) && !this.hideTargets) { x.fillStyle = 'rgba(159,232,195,.10)'; x.fillRect(k.x + 1, 0, k.w - 2, h); }
     }
     const horizon = (h / this.speed) * 1000 + 200;
     this.trail = this.trail.filter(e => !e.end || now - e.end < horizon);
@@ -115,8 +115,10 @@ export class Keys {
       const top = h - (now - e.t) / 1000 * this.speed;
       const bot = e.end ? h - (now - e.end) / 1000 * this.speed : h;
       x.fillStyle = e.kind === 'demo' ? COL.demo : this.pedal.has(e.n) && !this.pressed.has(e.n) && !e.end ? COL.pedal : COL.played;
+      x.globalAlpha = 0.9;
       const y0 = Math.max(0, top), y1 = Math.min(h, bot);
       if (y1 > y0) { x.beginPath(); x.roundRect(k.x + 1.5, y0, k.w - 3, Math.max(2, y1 - y0), 3); x.fill(); }
+      x.globalAlpha = 1;
     }
   }
 
@@ -128,19 +130,25 @@ export class Keys {
       const isP = this.pressed.has(n), isPed = !isP && this.pedal.has(n), isD = this.demo.has(n);
       const isT = this.target.has(n) && !this.hideTargets, isH = this.hint.has(pc(n));
       let fill = k.black ? COL.black : COL.white;
-      if (isT) fill = k.black ? '#3f8f6c' : COL.target;
+      if (isT) fill = k.black ? '#3f9a74' : COL.target;
       else if (isH) fill = k.black ? '#2f5d4a' : '#cfeedd';
       if (isD) fill = COL.demo;
       if (isP) fill = COL.played;
-      if (isPed) fill = k.black ? '#3a4f86' : '#bccbf5';
-      x.fillStyle = fill;
-      x.beginPath(); x.roundRect(k.x + 0.6, 0, k.w - 1.2, k.h - 1, [0, 0, 4, 4]); x.fill();
-      if (!k.black) { x.fillStyle = '#c9c4b8'; x.fillRect(k.x + k.w - 0.6, 0, 0.6, k.h); }
+      if (isPed) fill = k.black ? '#3a4f86' : '#c3d1f6';
+      const plain = fill === COL.white || fill === COL.black;
+      if (plain) {
+        const g = x.createLinearGradient(0, 0, 0, k.h);
+        if (k.black) { g.addColorStop(0, '#0f1116'); g.addColorStop(0.85, COL.black2); g.addColorStop(1, '#0b0c10'); }
+        else { g.addColorStop(0, COL.white); g.addColorStop(1, COL.white2); }
+        x.fillStyle = g;
+      } else x.fillStyle = fill;
+      x.beginPath(); x.roundRect(k.x + 0.6, 0, k.w - 1.2, k.h - 1, [0, 0, k.black ? 3 : 5, k.black ? 3 : 5]); x.fill();
+      if (!k.black) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(k.x + 0.6, k.h - 4, k.w - 1.2, 3); }
       if (isP && isT) { x.strokeStyle = COL.target; x.lineWidth = 2; x.stroke(); }
       const label = this.labels.get(n) ?? (pc(n) === 0 && !k.black ? 'C' + (Math.floor(n / 12) - 1) : '');
       if (label && k.w > 11) {
         x.fillStyle = k.black && !isP && !isT ? '#dfe6f5' : COL.label;
-        x.font = `600 ${Math.min(11, k.w * 0.55)}px system-ui, sans-serif`;
+        x.font = `500 ${Math.min(11, k.w * 0.55)}px 'IBM Plex Mono', monospace`;
         x.textAlign = 'center';
         x.fillText(label, k.x + k.w / 2, k.h - (k.black ? 6 : 8));
       }

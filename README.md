@@ -1,7 +1,7 @@
 # Blue Hour – Piano Studio 2.0
 
 Polskojęzyczna aplikacja desktopowa (Windows 10/11 x64, macOS 11+ Apple Silicon/Intel) do nauki jazzowej
-harmonii i improwizacji na pianinie: 52 lekcje w 13 modułach, egzaminy, sesja dnia z powtórkami, jam session
+harmonii i improwizacji na pianinie: 52 lekcje w 13 modułach (każda: teoria, przykład, ćwiczenie, sprawdzian), interaktywny słownik 162 pojęć, egzaminy, sesja dnia z powtórkami, jam session
 z zespołem, nagrywanie i eksport MIDI. Następca prototypu przeglądarkowego Blue Hour 1.3 (`legacy/`).
 
 ## Architektura (i dlaczego)
@@ -20,7 +20,7 @@ klawiatura MIDI ──► midir (CoreMIDI / WinMM) ──► pierścień rtrb �
 - **Interfejs webowy w Tauri 2** (`ui/`, `src-tauri/`): systemowy WebView (WebView2 / WKWebView), mały instalator,
   zachowane polskie treści z 1.3. Interfejs wyłącznie wyświetla i ocenia – nie generuje dźwięku.
 - **Teoria, kurs, ocena** w czystych modułach JS (`ui/js/theory.js`, `chords.js`, `grader.js`, `course.js`,
-  `lessons.js`, `music.js`) – testowane w Node bez przeglądarki.
+  `lessons.js`, `music.js`, słownik `glossary.js` + rozpoznawanie pojęć `terms.js`) – testowane w Node bez przeglądarki.
 
 ## Struktura
 | Katalog | Zawartość |

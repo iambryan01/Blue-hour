@@ -1,4 +1,4 @@
-# Blue Hour – Piano Studio 2.0 • instalacja i pierwsze uruchomienie
+# Blue Hour – Piano Studio 2.1 • instalacja i pierwsze uruchomienie
 
 ## Instalacja
 
@@ -44,6 +44,12 @@ Okno ustawień pokazuje osobno: rozmiar bufora i jego czas, opóźnienie raporto
 
 ## Gra bez klawiatury MIDI
 Mysz (niżej na klawiszu = głośniej), klawiatura komputera: A W S E D F T G Y H U J K O L P od C, Z/X – oktawa, spacja – pedał, Esc – zatrzymaj. Tryb „Zbieraj akord” pozwala klikać nuty po kolei i sprawdzić całość przyciskiem „Sprawdź”.
+
+## Jak wygląda lekcja
+Każda lekcja ma cztery etapy: **01 Teoria** (co i po co, akordy do obejrzenia na klawiaturze i odsłuchania), **02 Przykład** (demonstracja – bursztynowe klawisze nie są oceniane), **03 Ćwiczenie** (runda z podpowiedziami, potem z pamięci) i **04 Sprawdź się** (inna tonacja bez podpowiedzi, rozpoznanie ze słuchu, podsumowanie). Między etapami można przechodzić w dowolnym momencie – postęp ćwiczenia zostaje. W ćwiczeniu panel kursu się chowa; przycisk w lewym górnym rogu go przywraca.
+
+## Słownik
+Pojęcia podkreślone kropkami w tekście lekcji (np. „septyma wielka”, „Cmaj7”) otwierają małe okno z definicją, miniaturą klawiatury i odsłuchem – lekcja i ćwiczenie się nie przerywają. Pojęcie w definicji otwiera się w tym samym oknie; **Alt+←** wraca o poziom, **Esc** zamyka. Pełna lista jest w zakładce „Słownik”: szukaj po polsku, angielsku, skrócie lub symbolu (polskie znaki nie są wymagane).
 
 ## Postępy
 Zapis lokalny po każdej zmianie (Windows: `%APPDATA%\pl.bluehour.pianostudio`, macOS: `~/Library/Application Support/pl.bluehour.pianostudio`), plus codzienna kopia w podkatalogu `backups`. Aktualizacja ani odinstalowanie nie usuwa postępów.
