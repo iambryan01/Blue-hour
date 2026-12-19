@@ -149,4 +149,7 @@ jobs:
           tag_name: v2.0.0
           make_latest: true
           overwrite_files: true
-          files: out/**/*
+          files: |
+            out/Blue-Hour-Windows-x64/**/*.exe
+            out/Blue-Hour-macOS-aarch64/**/*.dmg
+            out/Blue-Hour-macOS-x64/**/*.dmg

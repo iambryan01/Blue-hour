@@ -1200,9 +1200,10 @@ async function openSettings() {
   $('sBackend').onchange = fillDevices; fillDevices();
   $('sApply').onclick = async () => {
     const c = { backend: $('sBackend').value, device: $('sDevice').value || null, sampleRate: +$('sRate').value, buffer: $('sBuf').value ? +$('sBuf').value : null };
-    $('sMsg').textContent = 'Uruchamiam…';
-    try { await api.startAudio(c); S.audio = c; save(); $('sMsg').textContent = '✓ Działa'; }
-    catch (e) { $('sMsg').textContent = '✗ ' + e; }
+    const msg = t => { const el = $('sMsg'); if (el) el.textContent = t; };
+    msg('Uruchamiam…');
+    try { await api.startAudio(c); S.audio = c; save(); msg('✓ Działa'); }
+    catch (e) { msg('✗ ' + e); }
   };
   $('sMidi').onchange = e => { S.midi = e.target.value || null; api.selectMidi(S.midi); save(); };
   $('sChan').onchange = e => { S.channel = +e.target.value; api.setMidiChannel(S.channel); save(); };
@@ -1211,7 +1212,7 @@ async function openSettings() {
   $('sNames').onchange = e => { S.polishNames = e.target.value === '1'; setPolishNames(S.polishNames); save(); render(); };
   $('sHide').onchange = e => { S.hideReadoutInExam = e.target.checked; save(); };
   $('sCal').onclick = () => { m.close(); calibrate(); };
-  const tick = async () => { if (!m.open) return; const s = await api.audioStatus(); $('sStats').textContent = statsText(s); setTimeout(tick, 500); };
+  const tick = async () => { if (!m.open || !$('sStats')) return; const s = await api.audioStatus(); const el = $('sStats'); if (!el) return; el.textContent = statsText(s); setTimeout(tick, 500); };
   tick();
 }
 function statsText(s) {
@@ -1235,11 +1236,12 @@ async function calibrate() {
   await sleep(60000 / bpm * 12 + 400);
   rhythmCapture = null;
   const offs = taps.filter(t => t.beat != null && t.beat >= 3.5).map(t => (t.beat - Math.round(t.beat)) * 60000 / bpm);
-  if (offs.length < 5) { $('calMsg').textContent = 'Za mało uderzeń. Spróbuj ponownie.'; return; }
+  const cm = $('calMsg') || { };
+  if (offs.length < 5) { cm.textContent = 'Za mało uderzeń. Spróbuj ponownie.'; return; }
   offs.sort((a, b) => a - b);
   const med = Math.round(offs[Math.floor(offs.length / 2)]);
   P.calibrationMs = med; save();
-  $('calMsg').textContent = `Twoje uderzenia są średnio ${med >= 0 ? 'później' : 'wcześniej'} o ${Math.abs(med)} ms. Uwzględnię to w ocenie rytmu.`;
+  cm.textContent = `Twoje uderzenia są średnio ${med >= 0 ? 'później' : 'wcześniej'} o ${Math.abs(med)} ms. Uwzględnię to w ocenie rytmu.`;
 }
 
 // pomoc
