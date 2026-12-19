@@ -1,6 +1,6 @@
 [package]
 name = "blue-hour"
-version = "2.2.1"
+version = "2.3.0"
 description = "Blue Hour – Piano Studio: nauka jazzowej harmonii i improwizacji"
 authors = ["Blue Hour"]
 license = "MIT"

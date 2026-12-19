@@ -10,6 +10,8 @@ import * as sync from './sync.js';
 import { mergeProgress } from './merge.js';
 const kframes = K.frames;
 import * as C from './course.js';
+import { setupFeedback, feedback, missText } from './feedback.js';
+import { startTour as runTour, tourOpen } from './tour.js';
 import { pc, CIRCLE, keyInfo, spellChord, fmt, setPolishNames, defaultSpell, nameWithOctave } from './theory.js';
 import { PART, targetNotes, trans, demoPattern, bandPattern, clickPattern, rhythmPattern, takeToEvents, gradeRhythm, analyzeTake, writeMidi, chordMarkers } from './music.js';
 
@@ -426,7 +428,10 @@ function stepOk() {
   renderTaskOnly();
 }
 
+let lastMiss = 0;
+function missFx() { const t = Date.now(); if (t - lastMiss > 1200) { lastMiss = t; feedback('miss'); } }
 function stepWrong(r, first) {
+  missFx();
   if (first) {
     L.errors++;
     if (L.mode === 'exam') {
@@ -437,7 +442,7 @@ function stepWrong(r, first) {
     }
   }
   if (L.mode === 'exam') return;
-  L.msg = r.message || 'Spróbuj jeszcze raz'; L.bad = true;
+  L.msg = r.message || missText(); L.bad = true;
   renderTaskOnly();
   if (r.move && L.phase === 'guided') { keys.labels.set(r.move.from, '✕'); keys.dirty = true; }
 }
@@ -453,9 +458,11 @@ function phaseDone() {
     C.scheduleReview(P, L.id, { clean, now });
     L.done = true; L.msg = clean ? 'Czysto, bez podpowiedzi. Następna powtórka za kilka dni' : `Zrobione z błędami (${L.errors}). Ta lekcja wróci szybciej`; L.bad = !clean;
     save(); render();
+    feedback('round', { text: clean ? 'Czysto, bez podpowiedzi' : 'Powtórka zrobiona' });
     if (L.daily) dailyItemDone();
     return;
   }
+  let fx = 'round';
   if (L.phase === 'guided') {
     C.recordAttempt(P, L.id, { phase: 'guided', key: L.k, ok: true, hints: true, now });
     L.phase = 'memory'; L.hintsShown = false; L.usedHints = false;
@@ -468,6 +475,7 @@ function phaseDone() {
     const was = C.isDone(P, L.id);
     C.recordAttempt(P, L.id, { phase: 'transpose', key: L.k, ok: true, errors: L.errors, hints: false, now });
     L.justCompleted = !was && C.isDone(P, L.id);
+    if (L.justCompleted) fx = 'lesson';
     L.checkErrors = L.errors;
     L.phase = earApplies() ? 'ear' : 'summary';
     if (L.phase === 'ear') L.ear = { round: 0, ok: 0, want: null, last: null };
@@ -479,6 +487,7 @@ function phaseDone() {
   savePos(); save();
   newAttempt();
   render();
+  feedback(fx);
 }
 
 function nextAfterLesson() {
@@ -928,6 +937,7 @@ const actions = {
     e.ok += ok ? 1 : 0; e.last = { ok, want: e.want, got: d.v }; e.round++; e.want = null;
     const t = (P.techniques['słuch'] ||= { ok: 0, err: 0, clean: 0 }); if (ok) t.ok++; else t.err++;
     save(); renderTaskOnly();
+    feedback(ok ? 'ear' : 'miss');
   },
   oneN: d => {
     const r = 60 + trans(L.k);
@@ -1164,6 +1174,7 @@ function earPick(i) {
   C.recordAttempt(P, L.id, { phase: 'ear', key: 0, ok, errors: ok ? 0 : 1, hints: !T.check });
   savePos(); save();
   renderTaskOnly();
+  feedback(ok ? 'ear' : 'miss');
 }
 
 // explore: cele z wieloma poprawnymi odpowiedziami + wolna droga
@@ -1219,6 +1230,7 @@ function exploreChord(notes) {
   if (ok) T.gi++;
   savePos(); save();
   renderTaskOnly();
+  if (ok) feedback('round'); else missFx();
 }
 // testy dodatkowe (uzupełnienie kinds.goalCheck)
 function goalCheck(t, cur, prev) {
@@ -1291,7 +1303,7 @@ function openPass() {
   if (L.stage === 'exercise') {
     if (l.task === 'create' && l.create.rounds && L.phase === 'guided') {
       C.recordAttempt(P, L.id, { phase: 'guided', key: L.k, ok: true, hints: true, now });
-      L.phase = 'memory'; openStart(); L.msg = ''; save(); render(); return;
+      L.phase = 'memory'; openStart(); L.msg = ''; save(); render(); feedback('round'); return;
     }
     C.recordAttempt(P, L.id, { phase: 'guided', key: L.k, ok: true, hints: true, now });
     C.recordAttempt(P, L.id, { phase: 'memory', key: L.k, ok: true, hints: false, now });
@@ -1306,6 +1318,7 @@ function openPass() {
   }
   C.markDay(P, 0);
   savePos(); save(); render();
+  feedback(L.justCompleted && L.stage === 'check' ? 'lesson' : 'round');
 }
 
 const capture = new K.Capture(notes => {
@@ -1492,8 +1505,8 @@ const totalMinutes = () => Math.round((P.stats?.sessions || []).reduce((s, x) =>
 function openHome() { stopAll(); parkLesson(); view = 'home'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === 'home')); render(); main.scrollTop = 0; }
 function renderHome() {
   const user = sync.cloud.user;
-  const h = new Date().getHours();
-  const hello = h < 5 ? 'Dobry wieczór' : h < 18 ? 'Dzień dobry' : 'Dobry wieczór';
+  const today = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hello = today.charAt(0).toUpperCase() + today.slice(1);
   const name = user ? sync.displayName(user) : '';
   const c = continueInfo();
   const done = LESSONS.filter(l => C.isDone(P, l.id)).length;
@@ -1506,7 +1519,7 @@ function renderHome() {
        ${c.detail ? `<p class="cont-detail">${esc(c.detail)}</p>` : ''}${c.at ? `<p class="hint">Ostatnia aktywność ${relTime(c.at)}</p>` : ''}
        <button type="button" class="btn primary large" data-act="continue" data-id="${c.l.id}" data-resume="${c.resume ? 1 : 0}">${c.next ? 'Zacznij następną lekcję' : 'Kontynuuj naukę'}</button>`;
   main.innerHTML = `<article class="home">
-    <p class="home-hello">${hello}${name ? `, ${esc(name)}` : ''}</p>
+    <p class="home-hello">${hello}</p>${name ? `<p class="hint">${esc(name)}</p>` : ''}
     <section class="cont">${card}</section>
     <section class="home-stats">
       <div class="stat"><b>${done}<small>/${LESSONS.length}</small></b>lekcji zaliczonych</div>
@@ -1632,6 +1645,7 @@ function rhythmFinish() {
   if (ok) t.ok++; else t.err++;
   save();
   renderTaskOnly();
+  feedback(ok ? 'round' : 'miss', ok ? { text: 'Równo w rytmie' } : {});
 }
 
 // ───────────── egzamin ─────────────
@@ -1699,6 +1713,7 @@ function examEnd(quit = false) {
     : `<div class="tag">Egzamin niezdany</div><h1>${quit ? 'Przerwano' : 'Jeszcze nie tym razem'}</h1><p class="plain">${quit ? '' : `Błędy: ${EX.errors} (dopuszczalny ${EX.maxErrors}).`} Twoje wyniki lekcji zostają.</p>
        ${failed.length ? `<div class="card"><h3>Do powtórki</h3>${failed.map(id => `<button data-act="lesson" data-id="${id}">${String(id + 1).padStart(2, '0')} ${esc(LESSONS[id].title)} · ${({ build: 'budowa akordu', inversion: 'przewroty', ear: 'słuch', rhythm: 'rytm' })[LESSONS[id].exam]}</button> `).join('')}</div>` : ''}
        <div class="btns"><button class="cta" id="exRetry">Powtórz egzamin</button></div>`;
+  if (ok) feedback('exam'); else feedback('miss');
   if ($('exNext')) $('exNext').onclick = () => (g === 12 ? openFinal() : openLesson(GROUPS[g + 1].ids[0]));
   if ($('exRetry')) $('exRetry').onclick = () => openExamIntro(g);
   updateTarget();
@@ -2030,7 +2045,7 @@ $('modal').addEventListener('cancel', e => { if (P.profile.level < 0) e.preventD
 let placementCapture = null;
 function chooseLevel(first = false) {
   const sug = 1;
-  const m = modal(`<div class="tag">Blue Hour · punkt startu</div><h1>${first ? 'Cześć! Jak dziś grasz?' : 'Poziom i tempo nauki'}</h1>
+  const m = modal(`<div class="tag">Blue Hour · punkt startu</div><h1>${first ? 'Od czego zaczynamy' : 'Poziom i tempo nauki'}</h1>
     <p class="plain">Poziom zmienia początek kursu, tempo i liczbę rund na egzaminie. Zmiana poziomu nie usuwa wyników.</p>
     <div class="levels">${LEVELS.map((l, i) => `<button data-lv="${i}" class="${i === sug ? 'sug' : ''} ${P.profile.level === i ? 'active' : ''}"><b>${l.name}${i === sug ? '<span class="badge">proponowane</span>' : ''}</b><small>${l.sub}</small></button>`).join('')}</div>
     <div class="form">
@@ -2157,6 +2172,8 @@ async function openSettings() {
     <h2>Nauka</h2><div class="form">
       <label>Nazwy nut</label><select id="sNames"><option value="0">Międzynarodowe (B = polskie H)</option><option value="1" ${S.polishNames ? 'selected' : ''}>Polskie (H, B)</option></select>
       <label>Egzamin</label><label><input type="checkbox" id="sHide" ${S.hideReadoutInExam ? 'checked' : ''}> ukryj odczyt akordu podczas egzaminu</label>
+      <label>Po ćwiczeniu</label><div class="row"><label><input type="checkbox" id="sFxSound" ${S.fxSound !== false ? 'checked' : ''}> krótki dźwięk</label><label><input type="checkbox" id="sFxAnim" ${S.fxAnim !== false ? 'checked' : ''}> pochwała na ekranie</label></div>
+      <label>Przewodnik</label><div class="row"><button id="sTour">Pokaż przewodnik po aplikacji</button></div>
       <label>Kalibracja rytmu</label><div class="row"><button id="sCal">Kalibruj (8 uderzeń z klikiem)</button><span class="dim">obecnie ${P.calibrationMs || 0} ms</span></div>
     </div>
     <div class="btns"><button data-close class="cta">Gotowe</button></div>`, { wide: true });
@@ -2184,6 +2201,9 @@ async function openSettings() {
   m.querySelectorAll('[data-gain]').forEach(r => r.oninput = () => { S.gains[r.dataset.gain] = r.value / 100; api.setGain(r.dataset.gain, S.gains[r.dataset.gain]); if (r.dataset.gain === 'instrument') $('volInst').value = r.value; save(); });
   $('sNames').onchange = e => { S.polishNames = e.target.value === '1'; setPolishNames(S.polishNames); P.prefs = { ...(P.prefs || {}), polishNames: S.polishNames, at: Date.now() }; save(); render(); };
   $('sHide').onchange = e => { S.hideReadoutInExam = e.target.checked; save(); };
+  $('sFxSound').onchange = e => { S.fxSound = e.target.checked; save(); if (S.fxSound) feedback('round', { text: 'Tak brzmi sukces' }); };
+  $('sFxAnim').onchange = e => { S.fxAnim = e.target.checked; save(); };
+  $('sTour').onclick = () => { m.close(); startTour(); };
   $('sCal').onclick = () => { m.close(); calibrate(); };
   const tick = async () => { if (!m.open || !$('sStats')) return; const s = await api.audioStatus(); const el = $('sStats'); if (!el) return; el.textContent = statsText(s); setTimeout(tick, 500); };
   tick();
@@ -2220,7 +2240,8 @@ async function calibrate() {
 // pomoc
 $('helpBtn').onclick = async () => {
   const info = await api.appInfo();
-  modal(`<div class="tag">Pomoc</div><h1>Jak ćwiczyć?</h1>
+  const hm = modal(`<div class="tag">Pomoc</div><h1>Jak ćwiczyć</h1>
+  <div class="help-tour"><span>Pierwszy raz tutaj albo coś zgubiłeś? Krótki przewodnik pokaże, gdzie co jest.</span><button type="button" class="cta" id="hTour">Pokaż przewodnik</button></div>
   <p><b>Codziennie krótko.</b> „Sesja dnia” układa plan: powtórka, nowa lekcja, inna tonacja, solo. Każda lekcja ma fazy: posłuchaj → z podpowiedzią → z pamięci → w innej tonacji → w muzyce.</p>
   <p><b>Odczyt „Grasz”</b> obok „Wycisz nuty” pokazuje nazwę akordu wynikającą tylko z klawiszy, które naciskasz (demo i zespół nie są liczone). „Pedał” – nuty trzymane pedałem; „Ostatni” – ostatni pełny chwyt przez 1,8 s po puszczeniu. Gdy akord ma kilka nazw (np. C6 = Am7/C), widzisz je wszystkie.</p>
   <p><b>Niska latencja.</b> Podłącz słuchawki kablem do interfejsu audio. W „Audio i MIDI” wybierz najmniejszy bufor bez trzasków (zwykle 64–128 próbek). Windows: spróbuj WASAPI w trybie wyłącznym. macOS: Core Audio. Gdy słuchasz pianina z Abletona, wybierz odsłuch „Zewnętrzny” – aplikacja wyciszy tylko Twoje nuty, a ocena, nagrywanie i zespół działają dalej.</p>
@@ -2232,6 +2253,7 @@ $('helpBtn').onclick = async () => {
   <p class="dim">Silnik: Rust, cpal (Apache-2.0), midir (MIT), rtrb (MIT/Apache-2.0), lewton (MIT/Apache-2.0), wasapi (MIT). Okno: Tauri (MIT/Apache-2.0). Pełne teksty: plik LICENSES w katalogu instalacji.</p>
   <p class="dim">Wersja ${esc(info.version)} · dane: ${esc(info.dataDir || '')}</p>
   <div class="btns"><button data-close class="cta">Gotowe</button></div>`, { wide: true });
+  hm.querySelector('#hTour').onclick = () => startTour();
 };
 
 // ───────────── dok: urządzenia, panic, przełączniki ─────────────
@@ -2289,6 +2311,7 @@ on('bank', b => {
 });
 
 // ───────────── start ─────────────
+setupFeedback(() => S);
 setupTerms({
   play: (frames, o) => playDemo(frames, { ...o, quiet: true }),
   openLesson: id => openLesson(id),
@@ -2341,11 +2364,38 @@ async function boot() {
   boot2();
 }
 function boot2() {
+  maybeTour();
   if (P.profile.level < 0) { openLesson(GROUPS[LEVELS[0].startIdx].ids[0], { force: true }); chooseLevel(true); return; }
   const back = C.comeback(P);
   if (P.pos || hasProgress(P)) openHome(); else openLesson(C.curId(P), { force: true, resume: true });
-  if (back) toast(`Witaj po ${back.gap} dniach! Proponuję zacząć od „Sesji dnia”.`, 6000);
+  if (back) toast(`Witaj po ${back.gap} dniach. Dobrze zacząć od „Sesji dnia”.`, 6000);
 }
+// ───────────── przewodnik po aplikacji (pierwsze uruchomienie, potem z „Pomoc” albo „Audio i MIDI”) ─────────────
+const TOUR = [
+  { title: 'Blue Hour w minutę', text: 'Pokażę Ci, gdzie co jest – 11 krótkich kroków. Możesz przerwać w każdej chwili; przewodnik wróci pod przyciskiem „Pomoc”.' },
+  { el: '#nav [data-view="home"]', title: 'Start', text: 'Tu zaczynasz każdy dzień. „Kontynuuj naukę” otwiera lekcję dokładnie tam, gdzie skończyłeś, a obok widać serię dni ćwiczenia.' },
+  { el: '#side', title: 'Kurs: moduły i lekcje', text: 'Lista 15 modułów, od pierwszych klawiszy po własne kompozycje. Każda lekcja ma cztery etapy: Teoria, Przykład, Ćwiczenie i Sprawdź się. Następny moduł otwiera krótki egzamin.' },
+  { el: '#nav [data-view="daily"]', title: 'Sesja dnia', text: 'Gotowy plan na kilkanaście minut: powtórka tego, co zaczyna uciekać z pamięci, jedna nowa rzecz i granie w innej tonacji.' },
+  { el: '#nav [data-view="jam"]', title: 'Jam session', text: 'Grasz z zespołem – bas, perkusja i akordy w wybranym stylu. Możesz nagrać swoje solo i zapisać je jako plik MIDI.' },
+  { el: '#nav [data-view="dict"]', title: 'Słownik', text: 'Wszystkie pojęcia z kursu, prostymi słowami. Podkreślone kropkami słowa w lekcjach też są ze słownika: najedź na nie, żeby zobaczyć krótką definicję, albo kliknij, żeby posłuchać przykładu.' },
+  { el: '#keys', title: 'Klawiatura', text: 'Podłącz klawiaturę MIDI kablem USB – aplikacja sama ją znajdzie. Bez niej możesz grać myszą albo klawiszami komputera (A, W, S, E, D…).' },
+  { el: () => $('targetBox'), title: 'Masz zagrać', text: 'Tu widzisz, co jest celem w ćwiczeniu: nazwę akordu i jego dźwięki. Na klawiaturze cel świeci na zielono, a to, co grasz – na niebiesko.' },
+  { el: () => $('playBox'), title: 'Grasz', text: 'Aplikacja na bieżąco rozpoznaje, co naciskasz, i podaje nazwę akordu. To dobre miejsce, żeby sprawdzić się bez lekcji.' },
+  { el: () => $('panicBtn'), title: 'Wycisz nuty', text: 'Gdy coś zawiśnie albo podkład gra za długo – jedno kliknięcie zatrzymuje wszystkie dźwięki. To samo robi klawisz Esc.' },
+  { el: () => $('settingsBtn'), title: 'Audio i MIDI', text: 'Wybór urządzenia, wielkości bufora (mniejszy = mniejsze opóźnienie), głośności oraz dźwięku i pochwały po ćwiczeniu.' },
+  { el: () => $('helpBtn'), title: 'Pomoc', text: 'Wskazówki do ćwiczenia, źródła i licencje. Tu też uruchomisz ten przewodnik ponownie. Powodzenia przy klawiaturze.' },
+];
+function startTour() {
+  closeTerm();
+  if ($('modal').open) $('modal').close();
+  runTour(TOUR, { onFinish: () => { S.tourSeen = true; save(); } });
+}
+function maybeTour(tries = 0) {
+  if (S.tourSeen || /[?&]notour\b/.test(location.search) || tourOpen()) return;
+  if ($('modal').open && tries < 600) { setTimeout(() => maybeTour(tries + 1), 500); return; }
+  setTimeout(() => { if (!$('modal').open && !S.tourSeen) startTour(); else maybeTour(tries + 1); }, 700);
+}
+
 // haki testowe (tylko odczyt stanu i otwarcie lekcji) – używane przez testy UI
 if (window.blueHourTest) Object.assign(window.blueHourTest, { openLesson, openHome, setProgressForTest: p => { P = C.loadStored(JSON.stringify(p)); render(); }, lessonByKey: key => LESSONS.find(l => l.key === key)?.id, state: () => L && { id: L.id, key: LESSONS[L.id].key, stage: L.stage, phase: L.phase, pos: L.pos, earWant: L.ear?.want || null, hints: !!L.hintsShown, mode: L.mode, T: L.T ? { kind: L.T.kind, round: L.T.round, gi: L.T.gi, want: L.T.want, chords: L.T.chords?.length, check: L.T.check } : null }, progress: () => JSON.parse(JSON.stringify(P)) });
 boot();

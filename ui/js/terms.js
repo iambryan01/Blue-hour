@@ -3,7 +3,7 @@
 // (najdłuższe wyrażenie wygrywa), a nie przez zamianę napisów – dzięki temu „septyma wielka”
 // jest jednym terminem, a nie słowem „septyma” z doklejonym „wielka”.
 import { TERMS, TERM_BY_ID, CATEGORIES } from './glossary.js';
-import { LESSONS } from './lessons.js';
+import { LESSONS, LEGACY_LESSON, BY_KEY } from './lessons.js';
 import { identify, qualityBySymbol } from './chords.js';
 import { spellChord, fmt, pc } from './theory.js';
 
@@ -86,7 +86,8 @@ LESSONS.forEach(l => {
 });
 export function lessonsFor(id, max = 5) {
   const t = TERM_BY_ID.get(id);
-  const explicit = t.lessons;
+  // numery w słowniku pochodzą z programu 2.1 (0–51) – tłumaczymy je na lekcje nowego programu
+  const explicit = t.lessons.map(n => BY_KEY.get(LEGACY_LESSON.get(n))?.id).filter(i => i != null);
   const rest = [...termLessons.get(id)].filter(i => !explicit.includes(i)).sort((a, b) => a - b);
   return [...explicit, ...rest].slice(0, max);
 }
@@ -194,6 +195,53 @@ export function setupTerms(o) {
     else if ((e.key === 'ArrowLeft' && e.altKey) || (e.key === 'Backspace' && !/INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); back(); }
   });
   window.addEventListener('resize', () => { if (!pop.hidden) place(); });
+  setupTip();
+}
+
+// ───────────── dymek po najechaniu (ok. 0,2 s) – tylko definicja ─────────────
+export const TIP_DELAY = 200;
+let tip = null, tipFor = null, tipTimer = 0;
+function tipText(b) {
+  if (b.dataset.term) return TERM_BY_ID.get(b.dataset.term)?.simple || '';
+  const c = chordEntry(b.dataset.chord);
+  return c ? `${c.sub}: ${c.names}` : '';
+}
+function hideTip() { clearTimeout(tipTimer); tipFor = null; if (tip) tip.hidden = true; }
+function showTip(b) {
+  const text = tipText(b);
+  if (!text || !document.contains(b)) return;
+  tip.textContent = text;
+  tip.hidden = false;
+  const r = b.getBoundingClientRect();
+  const w = Math.min(320, innerWidth - 24);
+  tip.style.maxWidth = w + 'px';
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  tip.style.left = Math.min(Math.max(12, r.left + r.width / 2 - tw / 2), innerWidth - tw - 12) + 'px';
+  tip.style.top = (r.top - th - 8 >= 8 ? r.top - th - 8 : r.bottom + 8) + 'px';
+}
+function setupTip() {
+  tip = document.createElement('div');
+  tip.id = 'termTip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType === 'touch') return;
+    const b = e.target.closest?.('.term');
+    if (!b || b === tipFor) return;
+    hideTip();
+    tipFor = b;
+    tipTimer = setTimeout(() => { if (tipFor === b) showTip(b); }, TIP_DELAY);
+  });
+  document.addEventListener('pointerout', e => {
+    if (!tipFor) return;
+    const to = e.relatedTarget;
+    if (to && tipFor.contains(to)) return;
+    if (e.target.closest?.('.term') === tipFor) hideTip();
+  });
+  document.addEventListener('pointerdown', hideTip, true);
+  document.addEventListener('scroll', hideTip, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
 }
 
 function open(entry, anchor) {

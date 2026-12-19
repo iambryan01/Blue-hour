@@ -1,4 +1,4 @@
-# Blue Hour – Piano Studio 2.2
+# Blue Hour – Piano Studio 2.3
 
 Polskojęzyczna aplikacja desktopowa (Windows 10/11 x64, macOS 11+ Apple Silicon/Intel) do nauki jazzowej
 harmonii i improwizacji na pianinie – od zera (nazwy klawiszy) do komponowania: 154 lekcje w 15 modułach
@@ -50,6 +50,9 @@ Wymagania deweloperskie (nie dla użytkownika): Rust stable, Node 22.
 **ASIO (opcjonalnie)**: `npx tauri build --features asio` z `CPAL_ASIO_DIR` wskazującym ASIO SDK – patrz licencja w RAPORT.md.
 
 ## Testy
+
+`tests/ui/v23_flow.py` – przewodnik, dymek definicji, pochwała i dźwięki po ćwiczeniu (2.3).
+
 ```
 npm test                                   # 22 testy: teoria, 52 lekcje × 12 tonacji, egzaminy, powtórki, migracja 1.3, MIDI, offline
 cd engine && cargo test --release          # 12 testów silnika (symulacja): bez alokacji, bez look-ahead, repetycje, pedał, 96 głosów, sekwencer, 120 s stresu

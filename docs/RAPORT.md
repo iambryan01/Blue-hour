@@ -1,4 +1,4 @@
-# Blue Hour – raport z realizacji (2.0, 2.1 i 2.2)
+# Blue Hour – raport z realizacji (2.0–2.3)
 
 Data: 19.12.2026. Środowisko budowania: Linux x86_64 (2 rdzenie, bez karty dźwiękowej, bez klawiatury MIDI, bez macOS i Windows).
 
@@ -225,3 +225,37 @@ Nie testowałem na fizycznej klawiaturze MIDI ani w natywnym oknie aplikacji na 
 Po rzetelnym przejściu kursu, z ćwiczeniem w kilku tonacjach, uczeń zbuduje dowolny akord jazzowy, rozumie funkcje i napięcie, gra ii–V–I, bluesa i turnaroundy z rootless voicings i płynnym prowadzeniem głosów, potrafi zreharmonizować prostą progresję na kilka sposobów, stworzyć własną harmonię neo-soulową i zaimprowizować prostą, sensowną frazę nad bluesem. Aplikacja nie zastąpi słuchania dużej ilości nagrań, grania z ludźmi ani nauczyciela korygującego technikę dłoni – to trzeba dołożyć poza nią.
 
 **Czy osoba, która nie wiedziała, czym jest półton, po kursie samodzielnie stworzy piękną, rozbudowaną, świadomie skomponowaną harmonię jazzową?** Tak – jeśli naprawdę przećwiczy materiał (miesiące, nie tygodnie) i będzie słuchać jazzu. Kurs prowadzi od nazw klawiszy przez decyzje harmoniczne do własnych projektów bez potrzeby szukania czegokolwiek w Google. „Piękno” zależy od jej ucha i smaku, których aplikacja nie zmierzy – dlatego każdy projekt kończy się odsłuchem i porównaniem z przykładami, a nie oceną algorytmu.
+
+
+# Wersja 2.3 – prostszy słownik, pochwała po ćwiczeniu, przewodnik
+
+## Badanie: dlaczego ludzie wracają do aplikacji do nauki
+Przegląd źródeł (blog i wytyczne Duolingo, analizy UX, prace dyplomowe o Duolingo, recenzje aplikacji do pianina: Skoove, Simply Piano, Flowkey, Yousician, ROLI):
+- **Nawyk ważniejszy niż porcja.** Duolingo stwierdziło, że na początku łatwiejsze codzienne powroty liczą się bardziej niż to, ile ktoś przerobi jednego dnia. Seria dni motywuje, ale jej utrata zniechęca – dlatego Duolingo dodało ochronę serii. Blue Hour ma serię dni na ekranie Start i „Sesję dnia” jako krótki, gotowy plan; serii nie karzemy.
+- **Natychmiastowa informacja, wieloma zmysłami.** Po każdej poprawnej odpowiedzi Duolingo gra ten sam krótki dźwięk – z czasem staje się sygnałem postępu. Błąd ma inny kolor i inny, osobny dźwięk.
+- **Ton wspierający.** Wytyczne Duolingo każą pisać „Not quite correct. Try again!” zamiast „WRONG” albo „Incorrect”. Zasada ich animacji: wywołać emocję, ale nie zabierać czasu – nagroda ma przyjść od razu.
+- **Nie tylko „żeby wrócić”.** Badanie użytkowników Duolingo: powracanie ma być przyjemne i dawać poczucie realnej nauki, nie tylko nawyk. Recenzje aplikacji do pianina chwalą dorosły interfejs bez dziecinnej grywalizacji (Skoove); mocna grywalizacja daje szybkie sukcesy, ale potem efekt słabnie (Simply Piano). Najcenniejsza jest informacja „co dalej” (feed-forward), nie sam werdykt.
+
+## Co z tego wynika i co zrobiliśmy
+- **Dźwięk sukcesu:** krótkie G5→C6 (ok. 0,4 s), zawsze ten sam; po zaliczeniu lekcji krótkie arpeggio C-E-G-C. **Dźwięk błędu:** cichy, niski spadek E4→C4 – słychać, że nie wyszło, ale nie ma brzęczyka ani zgrzytu. Błędy w trakcie gry są ograniczone do jednego dźwięku na 1,2 s, żeby nie męczyć.
+- **Pochwała:** mała plakietka z rysowanym odhaczeniem i jednym zdaniem („Dobrze zagrane”, „Dobre ucho”, „Lekcja zaliczona”…), znika po 1,5–2 s. Bez konfetti, bez maskotki, bez wykrzykników – pasuje do spokojnego, dorosłego charakteru aplikacji. Przy błędzie tekst mówi, co poprawić (np. „Słychać D♭ · F · A♭. Cel: C · E · G · B.”) albo „Prawie. Spróbuj jeszcze raz”.
+- **Gdzie:** zaliczona runda ćwiczenia, sprawdzian, powtórka, odpowiedź słuchowa, cel w lekcji „odkrywania”, projekt, rytm, egzamin modułu.
+- **Wyłączanie:** „Audio i MIDI” → „Po ćwiczeniu”: osobno dźwięk i pochwała na ekranie. Ruch respektuje ustawienie systemowe „ogranicz ruch”.
+- **Latencja:** dźwięki robi Web Audio w oknie aplikacji, a nie silnik Rust; ścieżka klawiatura MIDI → dźwięk fortepianu się nie zmieniła. Uwaga: gdy silnik używa WASAPI w trybie wyłącznym, Windows może nie odtworzyć dźwięków okna – to nie było testowane na sprzęcie.
+
+## Słownik
+- 90 krótkich definicji napisano od nowa prostszym językiem: najpierw jak to brzmi albo co robisz na klawiaturze, konkretne klawisze, bez tłumaczenia trudnych słów innymi trudnymi słowami (np. akord dominantowy, rootless, substytut trytonowy, skale modalne). Średnia długość: 17 słów. Rozszerzone wyjaśnienia („Dokładniej”) zostały.
+- **Dymek po najechaniu:** po 0,2 s nad podkreślonym pojęciem pokazuje się samo zdanie definicji; znika po zjechaniu myszą, przy przewijaniu i przy kliknięciu. Kliknięcie dalej otwiera pełne okno z przykładem i dźwiękiem. Dotyk nie pokazuje dymka.
+- Poprawka: lista „Lekcje z tym pojęciem” używała numerów lekcji z wersji 2.1 – teraz są tłumaczone na lekcje nowego programu.
+
+## Przewodnik po aplikacji
+12 kroków podświetlających prawdziwe elementy: Start, lista modułów, Sesja dnia, Jam session, Słownik (z dymkiem), klawiatura, „Masz zagrać”, „Grasz”, „Wycisz nuty”, „Audio i MIDI”, „Pomoc”. Startuje sam przy pierwszym uruchomieniu (po wyborze poziomu), można go pominąć (Esc), obsługuje klawiaturę (← →, Tab). Wraca pod „Pomoc” → „Pokaż przewodnik” i w „Audio i MIDI”.
+
+## Przegląd Unslop (drugi)
+Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu Start (teraz data, np. „Sobota, 19 grudnia”), „Cześć! Jak dziś grasz?” w wyborze poziomu („Od czego zaczynamy”), wykrzykniki w toaście powrotu i w dwóch tekstach lekcji, nachodzące na siebie dwuwierszowe pozycje listy Słownika (odstęp 6 px góra/dół). Nowe elementy trzymają się palety: neutralne tła, jeden akcent (mięta) tylko na odhaczeniu i obramowaniu w przewodniku, bez gradientów i poświat.
+
+## Testy 2.3 (symulacja, bez fizycznej klawiatury i bez słuchania głośnika)
+- Node: 40/40. UI: ui_flow 54/54, accounts_flow 18/18, nowy v23_flow 22/22 (przewodnik, dymek 0,2 s, pochwała, dźwięki liczone przez podsłuch Web Audio, wyłączanie w ustawieniach).
+- Dźwięki sprawdzono wyłącznie programowo (częstotliwości i liczba tonów), nie odsłuchowo na sprzęcie.
+
+Źródła: blog.duolingo.com (improving-the-streak, how-duolingo-streak-builds-habit), making.duolingo.com (streaki), design.duolingo.com/writing/voice, uxplanet.org (analiza Duolingo), praca dyplomowa LUP Lund o kontynuacji korzystania z Duolingo, stuff.tv i hackernoon (porównania aplikacji do pianina), roli.com (rodzaje informacji zwrotnej).

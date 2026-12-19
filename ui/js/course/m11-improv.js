@@ -26,7 +26,7 @@ L({ key: 'im-penta', legacy: 21, title: 'Pentatonika durowa i molowa', jam: 0,
   steps: [
     S('Pentatonika durowa to stopnie 1, 2, 3, 5, 6 gamy durowej. W C: C, D, E, G, A. Bez F i B – dźwięków, które tworzą półtony.', '0|2|4|7|9', 'a'),
     S('Pentatonika molowa to te same dźwięki od A: A, C, D, E, G. To pentatonika durowa C zagrana od tonacji równoległej.', '-3|0|2|4|7', 'a'),
-    S('Nie graj ich w górę i w dół! Wybierz trzy dźwięki i wymyśl z nich dwie różne melodie – zmieniając rytm.'),
+    S('Nie graj ich w górę i w dół. Wybierz trzy dźwięki i wymyśl z nich dwie różne melodie – zmieniając rytm.'),
   ],
   listen: 'Posłuchaj, jak swobodnie brzmi pentatonika – nic się nie gryzie.',
   line: '0 2 4 7 9 7 4 2 0',

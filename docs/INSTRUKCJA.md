@@ -1,4 +1,4 @@
-# Blue Hour – Piano Studio 2.2 • instalacja i pierwsze uruchomienie
+# Blue Hour – Piano Studio 2.3 • instalacja i pierwsze uruchomienie
 
 ## Instalacja
 
@@ -16,7 +16,10 @@ Nie potrzebujesz Node, Pythona, przeglądarki ani internetu. Brzmienia działaj�
 ## Pierwsze uruchomienie
 1. Podłącz klawiaturę MIDI (USB) **przed** uruchomieniem albo w dowolnym momencie – aplikacja wykrywa podłączenie co ok. 0,7 s i łączy się automatycznie.
 2. Wybierz poziom. Dla osoby grającej ze słuchu proponowany jest „Gram ze słuchu” (start od septym, wszystkie podstawy otwarte). Krótki test jest opcjonalny.
-3. Zagraj akord – pole „Grasz” obok przycisku „Wycisz nuty” pokaże jego nazwę.
+3. Po wyborze poziomu otworzy się krótki przewodnik po aplikacji (12 kroków). Możesz go pominąć klawiszem Esc i wrócić do niego w każdej chwili: „Pomoc” → „Pokaż przewodnik”.
+4. Zagraj akord – pole „Grasz” obok przycisku „Wycisz nuty” pokaże jego nazwę.
+5. Podkreślone kropkami słowa w lekcjach to pojęcia ze słownika: najedź na nie, a po chwili zobaczysz krótką definicję; kliknij, żeby otworzyć pełne wyjaśnienie z przykładem.
+6. Po zaliczonej rundzie usłyszysz krótki dźwięk i zobaczysz pochwałę; po błędzie – cichy, niski dźwięk i wskazówkę. Oba można wyłączyć w „Audio i MIDI” → „Po ćwiczeniu”.
 
 ## Wybór MIDI
 - Lista wejść jest na dole po lewej oraz w „Audio i MIDI”. „Automatycznie” = pierwsze dostępne wejście.

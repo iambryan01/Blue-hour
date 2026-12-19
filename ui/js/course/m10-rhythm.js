@@ -10,7 +10,7 @@ L({ key: 'rh-values', title: 'Wartości rytmiczne i pauzy',
   why: 'Rytm to nie tylko „kiedy zacząć”, ale też „jak długo trzymać” i „kiedy milczeć”. Pauza jest tak samo ważna jak dźwięk.',
   steps: [
     S('Cała nuta trwa cały takt – cztery uderzenia. Półnuta – dwa. Ćwierćnuta – jedno.'),
-    S('Pauza to cisza o określonej długości. Pauza ćwierćnutowa to jedno uderzenie bez grania – ale liczysz dalej!'),
+    S('Pauza to cisza o określonej długości. Pauza ćwierćnutowa to jedno uderzenie bez grania – ale liczysz dalej.'),
     S('W ćwiczeniu: zagraj na „raz”, przytrzymaj dwa uderzenia (półnuta), zagraj na „trzy”, potem pauza na „cztery”, i znów na „raz” następnego taktu.'),
   ],
   listen: 'Licz na głos. Cisza na „cztery” też jest częścią rytmu.',
