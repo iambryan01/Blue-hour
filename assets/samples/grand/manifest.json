@@ -1,0 +1,612 @@
+{
+ "name": "Salamander Grand Piano V3 (Blue Hour cut)",
+ "samplerate": 48000,
+ "layers": [
+  4,
+  8,
+  12,
+  16
+ ],
+ "samples": [
+  {
+   "file": "021_v04.ogg",
+   "note": 21,
+   "layer": 4
+  },
+  {
+   "file": "021_v08.ogg",
+   "note": 21,
+   "layer": 8
+  },
+  {
+   "file": "021_v12.ogg",
+   "note": 21,
+   "layer": 12
+  },
+  {
+   "file": "021_v16.ogg",
+   "note": 21,
+   "layer": 16
+  },
+  {
+   "file": "024_v04.ogg",
+   "note": 24,
+   "layer": 4
+  },
+  {
+   "file": "024_v08.ogg",
+   "note": 24,
+   "layer": 8
+  },
+  {
+   "file": "024_v12.ogg",
+   "note": 24,
+   "layer": 12
+  },
+  {
+   "file": "024_v16.ogg",
+   "note": 24,
+   "layer": 16
+  },
+  {
+   "file": "027_v04.ogg",
+   "note": 27,
+   "layer": 4
+  },
+  {
+   "file": "027_v08.ogg",
+   "note": 27,
+   "layer": 8
+  },
+  {
+   "file": "027_v12.ogg",
+   "note": 27,
+   "layer": 12
+  },
+  {
+   "file": "027_v16.ogg",
+   "note": 27,
+   "layer": 16
+  },
+  {
+   "file": "030_v04.ogg",
+   "note": 30,
+   "layer": 4
+  },
+  {
+   "file": "030_v08.ogg",
+   "note": 30,
+   "layer": 8
+  },
+  {
+   "file": "030_v12.ogg",
+   "note": 30,
+   "layer": 12
+  },
+  {
+   "file": "030_v16.ogg",
+   "note": 30,
+   "layer": 16
+  },
+  {
+   "file": "033_v04.ogg",
+   "note": 33,
+   "layer": 4
+  },
+  {
+   "file": "033_v08.ogg",
+   "note": 33,
+   "layer": 8
+  },
+  {
+   "file": "033_v12.ogg",
+   "note": 33,
+   "layer": 12
+  },
+  {
+   "file": "033_v16.ogg",
+   "note": 33,
+   "layer": 16
+  },
+  {
+   "file": "036_v04.ogg",
+   "note": 36,
+   "layer": 4
+  },
+  {
+   "file": "036_v08.ogg",
+   "note": 36,
+   "layer": 8
+  },
+  {
+   "file": "036_v12.ogg",
+   "note": 36,
+   "layer": 12
+  },
+  {
+   "file": "036_v16.ogg",
+   "note": 36,
+   "layer": 16
+  },
+  {
+   "file": "039_v04.ogg",
+   "note": 39,
+   "layer": 4
+  },
+  {
+   "file": "039_v08.ogg",
+   "note": 39,
+   "layer": 8
+  },
+  {
+   "file": "039_v12.ogg",
+   "note": 39,
+   "layer": 12
+  },
+  {
+   "file": "039_v16.ogg",
+   "note": 39,
+   "layer": 16
+  },
+  {
+   "file": "042_v04.ogg",
+   "note": 42,
+   "layer": 4
+  },
+  {
+   "file": "042_v08.ogg",
+   "note": 42,
+   "layer": 8
+  },
+  {
+   "file": "042_v12.ogg",
+   "note": 42,
+   "layer": 12
+  },
+  {
+   "file": "042_v16.ogg",
+   "note": 42,
+   "layer": 16
+  },
+  {
+   "file": "045_v04.ogg",
+   "note": 45,
+   "layer": 4
+  },
+  {
+   "file": "045_v08.ogg",
+   "note": 45,
+   "layer": 8
+  },
+  {
+   "file": "045_v12.ogg",
+   "note": 45,
+   "layer": 12
+  },
+  {
+   "file": "045_v16.ogg",
+   "note": 45,
+   "layer": 16
+  },
+  {
+   "file": "048_v04.ogg",
+   "note": 48,
+   "layer": 4
+  },
+  {
+   "file": "048_v08.ogg",
+   "note": 48,
+   "layer": 8
+  },
+  {
+   "file": "048_v12.ogg",
+   "note": 48,
+   "layer": 12
+  },
+  {
+   "file": "048_v16.ogg",
+   "note": 48,
+   "layer": 16
+  },
+  {
+   "file": "051_v04.ogg",
+   "note": 51,
+   "layer": 4
+  },
+  {
+   "file": "051_v08.ogg",
+   "note": 51,
+   "layer": 8
+  },
+  {
+   "file": "051_v12.ogg",
+   "note": 51,
+   "layer": 12
+  },
+  {
+   "file": "051_v16.ogg",
+   "note": 51,
+   "layer": 16
+  },
+  {
+   "file": "054_v04.ogg",
+   "note": 54,
+   "layer": 4
+  },
+  {
+   "file": "054_v08.ogg",
+   "note": 54,
+   "layer": 8
+  },
+  {
+   "file": "054_v12.ogg",
+   "note": 54,
+   "layer": 12
+  },
+  {
+   "file": "054_v16.ogg",
+   "note": 54,
+   "layer": 16
+  },
+  {
+   "file": "057_v04.ogg",
+   "note": 57,
+   "layer": 4
+  },
+  {
+   "file": "057_v08.ogg",
+   "note": 57,
+   "layer": 8
+  },
+  {
+   "file": "057_v12.ogg",
+   "note": 57,
+   "layer": 12
+  },
+  {
+   "file": "057_v16.ogg",
+   "note": 57,
+   "layer": 16
+  },
+  {
+   "file": "060_v04.ogg",
+   "note": 60,
+   "layer": 4
+  },
+  {
+   "file": "060_v08.ogg",
+   "note": 60,
+   "layer": 8
+  },
+  {
+   "file": "060_v12.ogg",
+   "note": 60,
+   "layer": 12
+  },
+  {
+   "file": "060_v16.ogg",
+   "note": 60,
+   "layer": 16
+  },
+  {
+   "file": "063_v04.ogg",
+   "note": 63,
+   "layer": 4
+  },
+  {
+   "file": "063_v08.ogg",
+   "note": 63,
+   "layer": 8
+  },
+  {
+   "file": "063_v12.ogg",
+   "note": 63,
+   "layer": 12
+  },
+  {
+   "file": "063_v16.ogg",
+   "note": 63,
+   "layer": 16
+  },
+  {
+   "file": "066_v04.ogg",
+   "note": 66,
+   "layer": 4
+  },
+  {
+   "file": "066_v08.ogg",
+   "note": 66,
+   "layer": 8
+  },
+  {
+   "file": "066_v12.ogg",
+   "note": 66,
+   "layer": 12
+  },
+  {
+   "file": "066_v16.ogg",
+   "note": 66,
+   "layer": 16
+  },
+  {
+   "file": "069_v04.ogg",
+   "note": 69,
+   "layer": 4
+  },
+  {
+   "file": "069_v08.ogg",
+   "note": 69,
+   "layer": 8
+  },
+  {
+   "file": "069_v12.ogg",
+   "note": 69,
+   "layer": 12
+  },
+  {
+   "file": "069_v16.ogg",
+   "note": 69,
+   "layer": 16
+  },
+  {
+   "file": "072_v04.ogg",
+   "note": 72,
+   "layer": 4
+  },
+  {
+   "file": "072_v08.ogg",
+   "note": 72,
+   "layer": 8
+  },
+  {
+   "file": "072_v12.ogg",
+   "note": 72,
+   "layer": 12
+  },
+  {
+   "file": "072_v16.ogg",
+   "note": 72,
+   "layer": 16
+  },
+  {
+   "file": "075_v04.ogg",
+   "note": 75,
+   "layer": 4
+  },
+  {
+   "file": "075_v08.ogg",
+   "note": 75,
+   "layer": 8
+  },
+  {
+   "file": "075_v12.ogg",
+   "note": 75,
+   "layer": 12
+  },
+  {
+   "file": "075_v16.ogg",
+   "note": 75,
+   "layer": 16
+  },
+  {
+   "file": "078_v04.ogg",
+   "note": 78,
+   "layer": 4
+  },
+  {
+   "file": "078_v08.ogg",
+   "note": 78,
+   "layer": 8
+  },
+  {
+   "file": "078_v12.ogg",
+   "note": 78,
+   "layer": 12
+  },
+  {
+   "file": "078_v16.ogg",
+   "note": 78,
+   "layer": 16
+  },
+  {
+   "file": "081_v04.ogg",
+   "note": 81,
+   "layer": 4
+  },
+  {
+   "file": "081_v08.ogg",
+   "note": 81,
+   "layer": 8
+  },
+  {
+   "file": "081_v12.ogg",
+   "note": 81,
+   "layer": 12
+  },
+  {
+   "file": "081_v16.ogg",
+   "note": 81,
+   "layer": 16
+  },
+  {
+   "file": "084_v04.ogg",
+   "note": 84,
+   "layer": 4
+  },
+  {
+   "file": "084_v08.ogg",
+   "note": 84,
+   "layer": 8
+  },
+  {
+   "file": "084_v12.ogg",
+   "note": 84,
+   "layer": 12
+  },
+  {
+   "file": "084_v16.ogg",
+   "note": 84,
+   "layer": 16
+  },
+  {
+   "file": "087_v04.ogg",
+   "note": 87,
+   "layer": 4
+  },
+  {
+   "file": "087_v08.ogg",
+   "note": 87,
+   "layer": 8
+  },
+  {
+   "file": "087_v12.ogg",
+   "note": 87,
+   "layer": 12
+  },
+  {
+   "file": "087_v16.ogg",
+   "note": 87,
+   "layer": 16
+  },
+  {
+   "file": "090_v04.ogg",
+   "note": 90,
+   "layer": 4
+  },
+  {
+   "file": "090_v08.ogg",
+   "note": 90,
+   "layer": 8
+  },
+  {
+   "file": "090_v12.ogg",
+   "note": 90,
+   "layer": 12
+  },
+  {
+   "file": "090_v16.ogg",
+   "note": 90,
+   "layer": 16
+  },
+  {
+   "file": "093_v04.ogg",
+   "note": 93,
+   "layer": 4
+  },
+  {
+   "file": "093_v08.ogg",
+   "note": 93,
+   "layer": 8
+  },
+  {
+   "file": "093_v12.ogg",
+   "note": 93,
+   "layer": 12
+  },
+  {
+   "file": "093_v16.ogg",
+   "note": 93,
+   "layer": 16
+  },
+  {
+   "file": "096_v04.ogg",
+   "note": 96,
+   "layer": 4
+  },
+  {
+   "file": "096_v08.ogg",
+   "note": 96,
+   "layer": 8
+  },
+  {
+   "file": "096_v12.ogg",
+   "note": 96,
+   "layer": 12
+  },
+  {
+   "file": "096_v16.ogg",
+   "note": 96,
+   "layer": 16
+  },
+  {
+   "file": "099_v04.ogg",
+   "note": 99,
+   "layer": 4
+  },
+  {
+   "file": "099_v08.ogg",
+   "note": 99,
+   "layer": 8
+  },
+  {
+   "file": "099_v12.ogg",
+   "note": 99,
+   "layer": 12
+  },
+  {
+   "file": "099_v16.ogg",
+   "note": 99,
+   "layer": 16
+  },
+  {
+   "file": "102_v04.ogg",
+   "note": 102,
+   "layer": 4
+  },
+  {
+   "file": "102_v08.ogg",
+   "note": 102,
+   "layer": 8
+  },
+  {
+   "file": "102_v12.ogg",
+   "note": 102,
+   "layer": 12
+  },
+  {
+   "file": "102_v16.ogg",
+   "note": 102,
+   "layer": 16
+  },
+  {
+   "file": "105_v04.ogg",
+   "note": 105,
+   "layer": 4
+  },
+  {
+   "file": "105_v08.ogg",
+   "note": 105,
+   "layer": 8
+  },
+  {
+   "file": "105_v12.ogg",
+   "note": 105,
+   "layer": 12
+  },
+  {
+   "file": "105_v16.ogg",
+   "note": 105,
+   "layer": 16
+  },
+  {
+   "file": "108_v04.ogg",
+   "note": 108,
+   "layer": 4
+  },
+  {
+   "file": "108_v08.ogg",
+   "note": 108,
+   "layer": 8
+  },
+  {
+   "file": "108_v12.ogg",
+   "note": 108,
+   "layer": 12
+  },
+  {
+   "file": "108_v16.ogg",
+   "note": 108,
+   "layer": 16
+  }
+ ]
+}

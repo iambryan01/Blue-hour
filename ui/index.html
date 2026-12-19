@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Hour – Piano Studio</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="mark">♬</span>Blue Hour <small>Piano Studio</small></div>
+  <nav id="nav">
+    <button data-view="learn">Kurs</button>
+    <button data-view="daily">Sesja dnia</button>
+    <button data-view="jam">Jam session</button>
+    <button data-view="free">Swobodna gra</button>
+  </nav>
+  <div class="push"></div>
+  <button id="levelBtn" class="ghost">Poziom</button>
+  <button id="progressBtn" class="ghost">Moje postępy</button>
+  <button id="settingsBtn" class="ghost">Audio i MIDI</button>
+  <button id="helpBtn" class="ghost" title="Pomoc, źródła i licencje">?</button>
+</header>
+
+<div id="app">
+  <aside id="side"></aside>
+  <main id="main"></main>
+</div>
+
+<section id="dock" aria-label="Klawiatura">
+  <div id="dockbar">
+    <div class="devices">
+      <span id="midiDot" class="dot" title="Stan MIDI"></span>
+      <select id="midiSel" aria-label="Wejście MIDI"></select>
+      <select id="instSel" aria-label="Brzmienie">
+        <option value="0">Grand Piano</option>
+        <option value="1">Soft Piano</option>
+        <option value="2">Rhodes (synteza FM)</option>
+      </select>
+      <input id="volInst" type="range" min="0" max="120" value="80" aria-label="Głośność instrumentu" title="Głośność instrumentu">
+      <button id="latChip" class="chip" title="Szczegóły audio i opóźnienia">audio…</button>
+    </div>
+    <div id="targetBox" class="readbox target" aria-live="off">
+      <small>Masz zagrać</small>
+      <b id="tgtSym">—</b>
+      <span id="tgtNotes"></span>
+    </div>
+    <div id="playBox" class="readbox play" aria-live="polite" aria-atomic="true">
+      <small id="playLabel">Grasz</small>
+      <b id="playSym">—</b>
+      <span id="playDetail">Zagraj akord</span>
+      <span id="playNotes"></span>
+      <span id="playAlt"></span>
+    </div>
+    <button id="panicBtn" class="panic" title="Wycisza wszystkie nuty i zatrzymuje podkład (CC120/123)">Wycisz nuty</button>
+  </div>
+  <canvas id="roll"></canvas>
+  <canvas id="keys"></canvas>
+  <div id="dockfoot">
+    <span class="lg t">● Cel</span><span class="lg p">● Grasz</span><span class="lg s">● Pedał</span><span class="lg d">● Demo / zespół</span>
+    <span id="kbdInfo" class="dim"></span>
+    <span class="push"></span>
+    <button id="fullBtn" class="mini">88 klawiszy</button>
+    <button id="latchBtn" class="mini" title="Klikaj kolejne klawisze myszą, potem „Sprawdź”">Zbieraj akord</button>
+    <button id="checkBtn" class="mini" hidden>Sprawdź</button>
+  </div>
+</section>
+
+<div id="drawer" hidden>
+  <div class="drawer-head"><span class="tag">Słownik</span><b>Co to znaczy?</b><button id="drawerClose" class="mini">Zamknij ✕</button></div>
+  <input id="dictSearch" placeholder="Szukaj pojęcia…" aria-label="Szukaj w słowniku">
+  <div id="dictBody"></div>
+</div>
+<dialog id="modal"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

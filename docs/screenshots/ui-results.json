@@ -1,0 +1,132 @@
+[
+ {
+  "name": "Poziom „Gram ze słuchu” otwiera lekcję Maj7/7",
+  "pass": true,
+  "info": "Co zmienia jedna nuta?"
+ },
+ {
+  "name": "1366×705: zadanie, odczyt akordu i klawiatura widoczne naraz",
+  "pass": true,
+  "info": "{'keys': True, 'play': True, 'h1': True}"
+ },
+ {
+  "name": "Odczyt „Grasz”: Cmaj7 z nutami i oktawami",
+  "pass": true,
+  "info": "Cmaj7 | durowy z septymą wielką • bas C | C4 E4 G4 B4"
+ },
+ {
+  "name": "Puszczanie palców: brak migotania, potem „Ostatni” Cmaj7",
+  "pass": true,
+  "info": "Cmaj7 / GRASZ • OSTATNI Cmaj7"
+ },
+ {
+  "name": "„Ostatni” znika po ok. 1,8 s",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "Pedał: odczyt Dm7 oznaczony „pedał”",
+  "pass": true,
+  "info": "GRASZ • PEDAŁ Dm7"
+ },
+ {
+  "name": "„Masz zagrać” pokazuje cel Cmaj7",
+  "pass": true,
+  "info": "Cmaj7"
+ },
+ {
+  "name": "Korekta: „Masz B♭. Zostaw C, E i G, przesuń B♭ o klawisz w prawo na B.”",
+  "pass": true,
+  "info": "Masz B♭. Zostaw C, E i G, przesuń B♭ o klawisz w prawo na B."
+ },
+ {
+  "name": "Poprawka bez puszczania akordu zalicza krok",
+  "pass": true,
+  "info": "2\nC7"
+ },
+ {
+  "name": "Po fazie z podpowiedzią → „Z pamięci”",
+  "pass": true,
+  "info": "Z pamięci"
+ },
+ {
+  "name": "Po „Z pamięci” → „Inna tonacja” (inna niż C)",
+  "pass": true,
+  "info": "Inna tonacja k=5"
+ },
+ {
+  "name": "Lekcja zaliczona po 3 fazach",
+  "pass": true,
+  "info": "✓ Lekcja zaliczona! Zastosuj ją w muzyce albo przejdź dalej."
+ },
+ {
+  "name": "Lekcje 9–12 zaliczone i zapisane lokalnie",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "Egzamin: odczyt akordu ukryty, brak podświetlenia celu",
+  "pass": true,
+  "info": "Odczyt ukryty podczas egzaminu"
+ },
+ {
+  "name": "Egzamin zdany z jednym błędem, moduł 4 otwarty",
+  "pass": true,
+  "info": "Moduł 3 zaliczony ✓"
+ },
+ {
+  "name": "Po ponownym uruchomieniu postęp zachowany (bez okna poziomu)",
+  "pass": true,
+  "info": "TWÓJ KURS • 4 / 52\n1 / 13 egzaminów • poziom: Gram ze słuchu"
+ },
+ {
+  "name": "Sesja dnia: 4 bloki po 5 min",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "Jam: widoczny bieżący akord i raport po nagraniu",
+  "pass": true,
+  "info": "G7 | 9 nut • 2 taktów • 2 fraz\n• Dobry podział na frazy: 2 fraz w 2 taktach.\n• Słychać powracający motyw (1×) – to buduje spó"
+ },
+ {
+  "name": "Jam: eksport MIDI dostępny po nagraniu",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "Swobodna gra: C6 z alternatywą Am7/C",
+  "pass": true,
+  "info": "Także: Am7/C · Fmaj9 (bez prymy)"
+ },
+ {
+  "name": "Słownik otwiera się bez utraty miejsca w lekcji",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "1280×720: klawiatura, odczyt i „Wycisz nuty” mieszczą się",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "1366×768: klawiatura, odczyt i „Wycisz nuty” mieszczą się",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "1920×1080: klawiatura, odczyt i „Wycisz nuty” mieszczą się",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "1440×900: klawiatura, odczyt i „Wycisz nuty” mieszczą się",
+  "pass": true,
+  "info": ""
+ },
+ {
+  "name": "Brak błędów JavaScript",
+  "pass": true,
+  "info": "[]"
+ }
+]

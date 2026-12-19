@@ -1,0 +1,31 @@
+[package]
+name = "blue-hour"
+version = "2.0.0"
+description = "Blue Hour – Piano Studio: nauka jazzowej harmonii i improwizacji"
+authors = ["Blue Hour"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "blue_hour_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+bluehour-engine = { path = "../engine" }
+
+[features]
+asio = ["bluehour-engine/asio"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"

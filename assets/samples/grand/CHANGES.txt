@@ -1,0 +1,135 @@
+Przygotowanie banku Grand Piano z Salamander Grand Piano V3 (CC BY 3.0, Alexander Holm).
+
+Źródło: pakiety npm @audio-samples/piano-velocity{4,8,12,16} 1.0.5 (OGG 48 kHz stereo,
+konwersja Salamander V3 wykonana przez Jana Forsta). Oryginał: archive.org/details/SalamanderGrandPianoV3
+
+Zmiany wprowadzane przez skrypt (wymagane przez CC BY – zapisywane też w CHANGES.txt):
+  * wykrycie i usunięcie ciszy na początku (zostawiamy 1 ms przed progiem, atak bez zmian),
+  * skrócenie wybrzmienia zależnie od rejestru + 400 ms wyciszenia na końcu,
+  * ponowne kodowanie do OGG Vorbis (jakość 0.6).
+
+Użycie: python3 prepare_samples.py <katalog_z_rozpakowanymi_pakietami> <katalog_wyjściowy>
+Katalog wejściowy zawiera pliki typu C4v8.ogg (wszystkie warstwy w jednym katalogu).
+
+
+Raport:
+A0v12.ogg: usunięto 7.23 ms ciszy, długość 12.00 s
+A0v16.ogg: usunięto 19.19 ms ciszy, długość 12.00 s
+A0v4.ogg: usunięto 6.35 ms ciszy, długość 12.00 s
+A0v8.ogg: usunięto 7.52 ms ciszy, długość 12.00 s
+A1v12.ogg: usunięto 3.25 ms ciszy, długość 11.44 s
+A1v16.ogg: usunięto 3.81 ms ciszy, długość 11.44 s
+A1v4.ogg: usunięto 3.21 ms ciszy, długość 11.44 s
+A1v8.ogg: usunięto 4.75 ms ciszy, długość 11.44 s
+A2v12.ogg: usunięto 8.94 ms ciszy, długość 9.88 s
+A2v16.ogg: usunięto 11.19 ms ciszy, długość 9.88 s
+A2v4.ogg: usunięto 2.25 ms ciszy, długość 9.88 s
+A2v8.ogg: usunięto 0.90 ms ciszy, długość 9.88 s
+A3v12.ogg: usunięto 10.52 ms ciszy, długość 8.32 s
+A3v16.ogg: usunięto 13.56 ms ciszy, długość 8.32 s
+A3v4.ogg: usunięto 1.25 ms ciszy, długość 8.32 s
+A3v8.ogg: usunięto 11.04 ms ciszy, długość 8.32 s
+A4v12.ogg: usunięto 9.40 ms ciszy, długość 6.76 s
+A4v16.ogg: usunięto 11.27 ms ciszy, długość 6.76 s
+A4v4.ogg: usunięto 11.15 ms ciszy, długość 6.76 s
+A4v8.ogg: usunięto 10.98 ms ciszy, długość 6.76 s
+A5v12.ogg: usunięto 11.15 ms ciszy, długość 5.20 s
+A5v16.ogg: usunięto 29.79 ms ciszy, długość 5.20 s
+A5v4.ogg: usunięto 8.31 ms ciszy, długość 5.20 s
+A5v8.ogg: usunięto 9.27 ms ciszy, długość 5.20 s
+A6v12.ogg: usunięto 9.52 ms ciszy, długość 3.64 s
+A6v16.ogg: usunięto 10.65 ms ciszy, długość 3.64 s
+A6v4.ogg: usunięto 9.71 ms ciszy, długość 3.64 s
+A6v8.ogg: usunięto 10.29 ms ciszy, długość 3.64 s
+A7v12.ogg: usunięto 10.83 ms ciszy, długość 3.50 s
+A7v16.ogg: usunięto 11.50 ms ciszy, długość 3.47 s
+A7v4.ogg: usunięto 5.90 ms ciszy, długość 3.50 s
+A7v8.ogg: usunięto 10.85 ms ciszy, długość 3.50 s
+C1v12.ogg: usunięto 22.02 ms ciszy, długość 12.00 s
+C1v16.ogg: usunięto 31.12 ms ciszy, długość 12.00 s
+C1v4.ogg: usunięto 31.31 ms ciszy, długość 12.00 s
+C1v8.ogg: usunięto 20.85 ms ciszy, długość 12.00 s
+C2v12.ogg: usunięto 5.75 ms ciszy, długość 11.05 s
+C2v16.ogg: usunięto 6.79 ms ciszy, długość 11.05 s
+C2v4.ogg: usunięto 9.65 ms ciszy, długość 11.05 s
+C2v8.ogg: usunięto 6.77 ms ciszy, długość 11.05 s
+C3v12.ogg: usunięto 12.15 ms ciszy, długość 9.49 s
+C3v16.ogg: usunięto 11.94 ms ciszy, długość 9.49 s
+C3v4.ogg: usunięto 8.79 ms ciszy, długość 9.49 s
+C3v8.ogg: usunięto 8.29 ms ciszy, długość 9.49 s
+C4v12.ogg: usunięto 11.67 ms ciszy, długość 7.93 s
+C4v16.ogg: usunięto 12.12 ms ciszy, długość 7.93 s
+C4v4.ogg: usunięto 11.98 ms ciszy, długość 7.93 s
+C4v8.ogg: usunięto 12.33 ms ciszy, długość 7.93 s
+C5v12.ogg: usunięto 13.98 ms ciszy, długość 6.37 s
+C5v16.ogg: usunięto 11.85 ms ciszy, długość 6.37 s
+C5v4.ogg: usunięto 9.96 ms ciszy, długość 6.37 s
+C5v8.ogg: usunięto 8.06 ms ciszy, długość 6.37 s
+C6v12.ogg: usunięto 10.19 ms ciszy, długość 4.81 s
+C6v16.ogg: usunięto 10.10 ms ciszy, długość 4.81 s
+C6v4.ogg: usunięto 11.83 ms ciszy, długość 4.81 s
+C6v8.ogg: usunięto 9.58 ms ciszy, długość 4.81 s
+C7v12.ogg: usunięto 10.79 ms ciszy, długość 3.50 s
+C7v16.ogg: usunięto 8.19 ms ciszy, długość 3.50 s
+C7v4.ogg: usunięto 7.81 ms ciszy, długość 3.50 s
+C7v8.ogg: usunięto 10.00 ms ciszy, długość 3.50 s
+C8v12.ogg: usunięto 7.81 ms ciszy, długość 3.50 s
+C8v16.ogg: usunięto 10.60 ms ciszy, długość 3.50 s
+C8v4.ogg: usunięto 7.65 ms ciszy, długość 2.76 s
+C8v8.ogg: usunięto 4.00 ms ciszy, długość 3.50 s
+D#1v12.ogg: usunięto 10.00 ms ciszy, długość 12.00 s
+D#1v16.ogg: usunięto 12.54 ms ciszy, długość 12.00 s
+D#1v4.ogg: usunięto 14.69 ms ciszy, długość 12.00 s
+D#1v8.ogg: usunięto 11.90 ms ciszy, długość 12.00 s
+D#2v12.ogg: usunięto 6.60 ms ciszy, długość 10.66 s
+D#2v16.ogg: usunięto 7.96 ms ciszy, długość 10.66 s
+D#2v4.ogg: usunięto 2.44 ms ciszy, długość 10.66 s
+D#2v8.ogg: usunięto 7.94 ms ciszy, długość 10.66 s
+D#3v12.ogg: usunięto 10.02 ms ciszy, długość 9.10 s
+D#3v16.ogg: usunięto 12.60 ms ciszy, długość 9.10 s
+D#3v4.ogg: usunięto 11.42 ms ciszy, długość 9.10 s
+D#3v8.ogg: usunięto 10.71 ms ciszy, długość 9.10 s
+D#4v12.ogg: usunięto 9.56 ms ciszy, długość 7.54 s
+D#4v16.ogg: usunięto 12.23 ms ciszy, długość 7.54 s
+D#4v4.ogg: usunięto 13.79 ms ciszy, długość 7.54 s
+D#4v8.ogg: usunięto 11.77 ms ciszy, długość 7.54 s
+D#5v12.ogg: usunięto 11.15 ms ciszy, długość 5.98 s
+D#5v16.ogg: usunięto 11.40 ms ciszy, długość 5.98 s
+D#5v4.ogg: usunięto 11.96 ms ciszy, długość 5.98 s
+D#5v8.ogg: usunięto 13.44 ms ciszy, długość 5.98 s
+D#6v12.ogg: usunięto 10.35 ms ciszy, długość 4.42 s
+D#6v16.ogg: usunięto 8.44 ms ciszy, długość 4.42 s
+D#6v4.ogg: usunięto 7.92 ms ciszy, długość 4.42 s
+D#6v8.ogg: usunięto 9.21 ms ciszy, długość 4.42 s
+D#7v12.ogg: usunięto 8.21 ms ciszy, długość 3.50 s
+D#7v16.ogg: usunięto 7.88 ms ciszy, długość 3.50 s
+D#7v4.ogg: usunięto 6.33 ms ciszy, długość 3.50 s
+D#7v8.ogg: usunięto 12.67 ms ciszy, długość 3.50 s
+F#1v12.ogg: usunięto 12.79 ms ciszy, długość 11.83 s
+F#1v16.ogg: usunięto 11.56 ms ciszy, długość 11.83 s
+F#1v4.ogg: usunięto 15.69 ms ciszy, długość 11.83 s
+F#1v8.ogg: usunięto 14.56 ms ciszy, długość 11.83 s
+F#2v12.ogg: usunięto 8.46 ms ciszy, długość 10.27 s
+F#2v16.ogg: usunięto 11.38 ms ciszy, długość 10.27 s
+F#2v4.ogg: usunięto 5.15 ms ciszy, długość 10.27 s
+F#2v8.ogg: usunięto 3.96 ms ciszy, długość 10.27 s
+F#3v12.ogg: usunięto 10.71 ms ciszy, długość 8.71 s
+F#3v16.ogg: usunięto 11.98 ms ciszy, długość 8.71 s
+F#3v4.ogg: usunięto 8.75 ms ciszy, długość 8.71 s
+F#3v8.ogg: usunięto 9.08 ms ciszy, długość 8.71 s
+F#4v12.ogg: usunięto 11.33 ms ciszy, długość 7.15 s
+F#4v16.ogg: usunięto 10.27 ms ciszy, długość 7.15 s
+F#4v4.ogg: usunięto 8.98 ms ciszy, długość 7.15 s
+F#4v8.ogg: usunięto 13.00 ms ciszy, długość 7.15 s
+F#5v12.ogg: usunięto 12.79 ms ciszy, długość 5.59 s
+F#5v16.ogg: usunięto 11.92 ms ciszy, długość 5.59 s
+F#5v4.ogg: usunięto 11.21 ms ciszy, długość 5.59 s
+F#5v8.ogg: usunięto 12.83 ms ciszy, długość 5.59 s
+F#6v12.ogg: usunięto 9.67 ms ciszy, długość 4.03 s
+F#6v16.ogg: usunięto 8.52 ms ciszy, długość 4.03 s
+F#6v4.ogg: usunięto 6.98 ms ciszy, długość 4.03 s
+F#6v8.ogg: usunięto 7.31 ms ciszy, długość 4.03 s
+F#7v12.ogg: usunięto 9.58 ms ciszy, długość 3.50 s
+F#7v16.ogg: usunięto 13.25 ms ciszy, długość 3.50 s
+F#7v4.ogg: usunięto 6.71 ms ciszy, długość 3.50 s
+F#7v8.ogg: usunięto 9.27 ms ciszy, długość 3.50 s

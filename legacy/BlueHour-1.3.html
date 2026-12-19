@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Hour • Piano Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131a;color:#f5f3ed;font:15px/1.48 'Segoe UI',system-ui,sans-serif;--a:#a6e5c4;--b:#a5baff;--line:#303746}button,select,input{font:inherit;accent-color:var(--a)}button,select,.file{cursor:pointer;color:inherit;background:#242a36;border:1px solid #394050;border-radius:9px;padding:8px 13px;font-size:14px}button:hover,select:hover,.file:hover{border-color:var(--a)}button:disabled{opacity:.42;cursor:default}button.active,.cta{background:var(--a);color:#112920;border-color:transparent;font-weight:650}header,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:15px 3%;border-bottom:1px solid var(--line);background:#151923}header strong{font:italic 28px Georgia;letter-spacing:-1px;margin-right:20px}header strong:before{content:'♬';color:var(--a);margin-right:9px}small,.dim{color:#acb5c8}small{font-size:13px}.tag{font:bold 11px/1.5 system-ui;letter-spacing:1.75px;text-transform:uppercase;color:var(--a)}.push{margin-left:auto}main{max-width:1450px;margin:auto;padding:20px 3%}section{display:grid;grid-template-columns:244px 1fr;gap:20px}article,aside,dialog{background:#191e29;border:1px solid var(--line);border-radius:17px;padding:20px;min-width:0}aside{max-height:464px;overflow:auto;scrollbar-width:thin;scrollbar-color:#445069 transparent}aside button{display:block;width:100%;text-align:left;background:none;border:0;padding:7px;font-size:13px}summary{cursor:pointer;padding:9px 0;font-weight:600}details{border-bottom:1px solid var(--line);padding:3px 0}article{background:radial-gradient(ellipse at 94% 0%,#283655,transparent 58%),#191e29;padding:23px 28px}h1{font:normal clamp(27px,3vw,42px)/1.1 Georgia;margin:12px 0}p{margin:10px 0 16px;max-width:78ch;color:#d4dae6}#steps{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.ch{flex:auto;min-width:58px;background:#111722;border-radius:9px;padding:9px 13px;color:#8f9ab0;border:1px solid transparent;font:22px Georgia}.now{background:#273c39;color:var(--a);border-color:#76cfa3}.past{color:#e1eee7}.ch small{font:12px system-ui;display:block;margin-bottom:3px}#msg{min-height:27px;color:var(--a);margin:8px 0}#piano{margin-top:16px;background:#181e29;border:1px solid var(--line);border-radius:15px;padding:14px 18px 17px}canvas{display:block;width:100%;height:218px;touch-action:none;margin-top:12px;cursor:pointer;border-radius:5px}footer{margin-top:10px;font-size:13px;color:#bbc4d7}dialog{color:inherit;max-width:min(550px,94vw);padding:28px}dialog::backdrop{background:#050811cd;backdrop-filter:blur(5px)}dialog button{margin:4px 0}dialog .level{width:100%;text-align:left;padding:14px}a{color:var(--b)}#volume{width:88px}#bpm{width:60px;background:#10151e;border:1px solid var(--line);border-radius:6px;color:white;padding:6px}.warn{color:#ffb79b}progress{width:100%;height:7px}#port{max-width:155px}#port:empty{display:none}#notes{color:var(--b);font-weight:bold}#info{font-size:13px;color:#b8c5da}#next{background:#a6bbff;color:#151c30;font-weight:bold}[hidden]{display:none!important}@media(max-width:850px){section{display:flex;flex-direction:column}aside{max-height:145px}article,aside,#piano{padding:14px}canvas{height:176px}header strong{margin-right:auto}.push{margin-left:0}main{padding:12px}button,select{padding:7px 9px}}
+#lessonHelp{margin:8px 0 12px;border:1px solid #3d4d61;border-radius:12px;padding:2px 14px;background:#121b29}#lessonHelp>summary,#coach strong{color:var(--a)}#coach{font-size:14px;max-width:83ch}#coach b{color:#bbceff}#coach #listen{margin:10px 0 6px;gap:6px}#coach button,#dictionary{padding:5px 10px;font-size:13px}.ladder,.compare{display:flex;gap:6px;margin:9px 0;flex-wrap:wrap}.ladder span,.compare div{flex:1;background:#202e40;border-radius:7px;padding:5px;text-align:center}.ladder small{display:block;font-size:11px}.ladder .seven{background:#a6e5c4;color:#101822;font-weight:bold}.ladder .seven small{color:#20382c}.compare div{min-width:170px}.compare b{margin-right:8px}#heard{display:block;margin-bottom:8px}#modal{max-height:85vh;overflow:auto}#desc{margin-bottom:8px}#theory{font-size:13px;color:#c1cada}#theory p{margin:5px 0}#dictionary{margin-left:auto}#coach details{border:none}#coach summary{padding:5px 0}#coach p{margin:4px 0}#lessonHelp>summary{padding:7px 0}#readout{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}#harmony{min-width:195px;max-width:360px;padding:5px 12px;border-radius:10px;background:#102625;border:1px solid #335953;line-height:1.28}#chord{display:block;color:var(--a);font:600 25px system-ui}#quality,#other{display:block;font-size:12px;color:#c5dcd9}#other{color:#aec1fe}#output{font-size:12px;padding:6px 10px}#notes{max-width:260px}#piano .row{gap:8px}#sound{max-width:170px}@media(max-width:850px){#readout{margin:0;width:100%}#harmony{min-width:140px;flex:1}} </style>
+<header><strong>Blue Hour</strong><button id="learn">Kurs</button><button id="daily">Powtórka dnia</button><button id="jam">Jam session</button><button id="profile" class="push">Poziom</button><button id="settings">Moje postępy</button></header>
+<main><section><aside id="tree"></aside><article>
+<div class="row"><span id="label" class="tag"></span><select id="key" class="push" aria-label="Tonacja"></select><label><input id="bpm" type="number" min="40" max="220" value="76"> BPM</label></div>
+<h1 id="title"></h1><p id="desc"></p><div class="row"><small id="now"></small><button id="dictionary">Słownik • co to znaczy?</button></div><details id="lessonHelp" open><summary>Rozłóż na części i posłuchaj</summary><div id="coach"></div><details id="theory"><summary>Jak mówi się o tym w jazzie?</summary><p id="original"></p></details></details><div id="steps"></div><div id="task"></div><div id="msg" role="status"></div>
+<div class="row"><button id="play" class="cta">▶ Posłuchaj</button><button id="hint">Ukryj wskazówki</button><button id="reset">↺ Od nowa</button><button id="metro">Klik</button><button id="next" hidden>Dalej →</button></div>
+<div id="session" hidden><div class="row"><select id="track"></select><button id="rec">● Nagraj</button><button id="replay">Odsłuch</button><button id="download">Zapisz MIDI</button></div><p id="report"></p></div>
+</article></section>
+<div id="piano"><div class="row"><button id="connect">＋ Podłącz MIDI</button><select id="port" aria-label="Urządzenie MIDI"></select><select id="sound" aria-label="Instrument"><option>Grand Piano • Live</option><option>Soft Piano</option><option>Rhodes • FM</option></select><input id="volume" aria-label="Głośność" type="range" min="0" max="100" value="68"><small id="bank">Synteza</small><div id="readout"><span id="notes"></span><div id="harmony" aria-live="polite" aria-atomic="true"><strong id="chord">—</strong><small id="quality">Zagraj akord</small><small id="other"></small></div><button id="panic">Wycisz nuty</button></div></div>
+<div class="row" style="margin-top:9px"><span class="tag">Live 1.3</span><select id="monitor" aria-label="Odsłuch MIDI"><option>Odsłuch MIDI • aplikacja</option><option>Odsłuch MIDI • zewnętrzny</option></select><button id="output">Wyjście audio</button><small id="delay">Zagraj nutę, aby sprawdzić opóźnienie</small><small id="external" hidden>Graj przez własne piano lub DAW. Aplikacja nadal ocenia nuty.</small></div><canvas id="roll"></canvas><footer><span style="color:#a6e5c4">● Cel</span><span style="color:#a5baff">● Grasz</span><span id="info"></span><button id="latch" class="push">Zbieraj akord</button><button id="check">Sprawdź</button></footer></div>
+<footer><span id="status">A W S E D F T G Y H U J K • Z/X zmienia oktawę • spacja trzyma pedał</span><button id="about" class="push">Pomoc i źródła</button></footer>
+</main><dialog id="modal"></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), el=(tag,html,cls='')=>{let e=document.createElement(tag);e.innerHTML=html;e.className=cls;return e}, btn=(id,f)=>$(id).onclick=f;
+const names='C D♭ D E♭ E F G♭ G A♭ A B♭ B'.split(' '), circle=[0,5,10,3,8,1,6,11,4,9,2,7],pc=n=>(n%12+12)%12,N=n=>names[pc(n)],nn=n=>N(n)+(Math.floor(n/12)-1);
+const groups=[],lessons=[];
+function group(t){groups.push({t,ids:[]})}
+function L(title,desc,pattern,kind='chord'){
+ let g=groups.length-1,id=lessons.length;
+ let seq=pattern.split(' ').map(item=>{let [r,q,ns]=item.split(':');return {r:+r,q,ns:ns.split(',').map(Number)}});
+ lessons.push({title,desc,seq,kind,g,id});groups[g].ids.push(id)
+}
+function line(t,d,ns,r=0,q='maj7'){L(t,d,ns.split(' ').map(n=>r+':'+q+':'+n).join(' '),'line')}
+group('Klawiatura i słuch')
+line('Znajdź punkt wyjścia','C leży tuż na lewo od pary czarnych klawiszy. Zagraj prymę, jej oktawę i wróć. Nazwy w aplikacji są międzynarodowe – B to polskie H, B♭ to polskie B.','0 12 0',0,'')
+line('Półton i cały ton','Półton prowadzi na najbliższy klawisz, również czarny. Cały ton to dwa półtony. Zanuć najpierw ciasny, potem szerszy krok.','0 1 0 2 0',0,'')
+line('Barwa tercji','Porównaj skok o cztery półtony z mniejszym o trzy. Zaśpiewaj trzeci dźwięk przed zagraniem.','0 4 0 3 0',0,'')
+line('Mapa gamy','W dur kroki mają rozmiar 2, 2, 1, 2, 2, 2, 1 półtonów. Grając prawą ręką w C, użyj palców 1 2 3 1 2 3 4 5.','0 2 4 5 7 9 11 12')
+group('Trójdźwięki')
+L('Dur i moll','Pryma to fundament. Dodaj tercję wielką i kwintę, potem obniż tylko tercję o półton. Posłuchaj zmiany koloru.','0::0,4,7 0:m:0,3,7 0::0,4,7')
+L('Pierwszy przewrót','Przenieś dolny głos o oktawę w górę. Najniższą nutą staje się tercja. Pilnuj kolejności głosów od dołu.','0::0,4,7 0:/3:4,7,12')
+L('Drugi przewrót','Powtórz ten sam ruch. W drugim przewrocie na dole słyszysz kwintę. Wróć przez pierwszy przewrót.','0:/3:4,7,12 0:/5:7,12,16 0:/3:4,7,12')
+L('Trzy funkcje','I to dom, IV oddala od domu, V chce wrócić. Zatrzymaj wspólny dźwięk, gdy przechodzisz z I na IV.','0::0,4,7 5::-3,0,5 7::-1,2,7 0::0,4,7')
+group('Kolor septymy')
+L('Maj7 kontra 7','Do dur dodaj dźwięk półton pod oktawą. To septyma wielka. Obniż ją o półton, by uzyskać dominantę septymową. Powtórz z zamkniętymi oczami.','0:maj7:0,4,7,11 0:7:0,4,7,10 0:maj7:0,4,7,11')
+L('Moll septymowy','Do molowego trójdźwięku dodaj małą septymę, czyli dziesięć półtonów od prymy. Porównaj z dominantą o tej samej prymie.','2:m7:2,5,9,12 2:7:2,6,9,12 2:m7:2,5,9,12')
+L('Półzmniejszony','Z m7 zejdź kwintą o półton. W zapisie ø7 i m7♭5 to ten sam akord. Następnie obniż septymę i usłysz pełny zmniejszony.','2:m7:2,5,9,12 2:ø7:2,5,8,12 2:°7:2,5,8,11')
+L('Kadencja ii–V–I','Na II stopniu zbuduj m7, na V dominantę, na I maj7. Zagraj każdy akord na cztery uderzenia. Zaśpiewaj bas całej kadencji.','2:m7:2,5,9,12 7:7:-5,-1,2,5 0:maj7:0,4,7,11')
+group('Prowadzenie głosów')
+L('Dwa głosy wystarczą','Tercja i septyma mówią, jaki to akord. Zagraj je bez prymy. Z ii na V zostaw dolną nutę, z V na I zostaw górną. Pozostały głos schodzi półtonem.','2:m7:5,12 7:7:5,11 0:maj7:4,11')
+L('Odwróć układ','Teraz pierwszy dwudźwięk zaczyna się od septymy. Spróbuj zaśpiewać ruch dolnego głosu, a potem górnego.','2:m7:0,5 7:7:-1,5 0:maj7:-1,4')
+L('Bas w lewej ręce','Lewa gra same prymy. Prawa prowadzi tercje i septymy jak przed chwilą. Ćwicz bez pedału, aby usłyszeć każdą zmianę.','2:m7:-10,5,12 7:7:-5,5,11 0:maj7:-12,4,11')
+L('Turnaround','I–VI7–ii–V7 wraca na początek. VI7 jest dominantą do ii. Wsłuchaj się w podwyższony pierwszy stopień prowadzący na drugi.','0:maj7:-12,4,11 9:7:-3,1,7 2:m7:-10,0,5 7:7:-5,-1,5 0:maj7:-12,-1,4')
+group('Przewroty akordów 7')
+for(const [q,b] of [['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['7',[0,4,7,10]],['ø7',[0,3,6,10]]]){
+let a=b.map(n=>n-12);L('Cztery pozycje • '+q,'Przenieś najniższy głos na górę trzy razy. Kolejno w basie pojawią się pryma, tercja, kwinta i septyma. Na koniec wróć do prymy oktawę wyżej.',[0,1,2,3,4].map(()=>{let s='0:'+q+':'+a.join(',');a.push(a.shift()+12);return s}).join(' '))}
+group('Pierwsze solo')
+line('Pytanie i odpowiedź','Zaśpiewaj pierwsze trzy nuty. Odpowiedz podobnie, ale zakończ niżej. Po zaliczeniu zmień rytm w jamie, zostawiając cały takt ciszy.','0 4 7 9 7 4')
+line('Pentatonika durowa','Wybierz stopnie 1, 2, 3, 5, 6. Nie musisz grać ich po kolei. Powtórz ten motyw od drugiej miary.','0 2 4 7 9 7 4 2 0')
+L('Tercje na raz','Na początku każdego taktu trafiaj w tercję bieżącego akordu. Między nimi zostaw miejsce na własną odpowiedź w jamie ii–V–I.','2:m7:5 7:7:11 0:maj7:4','line')
+L('Podejście od dołu','Każdą tercję poprzedź półtonem od dołu na słabej części taktu. Nie zatrzymuj się na dźwięku podejścia.','2:m7:4 2:m7:5 7:7:10 7:7:11 0:maj7:3 0:maj7:4','line')
+group('Swing i blues')
+line('Długa i krótka','Odtwórz demo. Ósemki w tej wersji swingu dzielą puls jak 2 do 1. Klaszcz na 2 i 4. Powtórz frazę z takim samym opóźnieniem drugiej ósemki.','0 3 5 6 7 10 7 5',0,'7')
+line('Blue note','Molowa pentatonika z dodanym ♭5 daje skalę bluesową. Przejdź chromatycznie z kwarty do kwinty. Na końcu zamień molową tercję na durową.','0 3 5 6 7 10 7 3 4',0,'7')
+L('Blues w 12 taktach','Każde pole to takt. Graj tylko tercję i septymę. W dziewiątym takcie wchodzi V, w dziesiątym IV. Ostatnie V otwiera kolejny chorus.','0:7:4,10 0:7:4,10 0:7:4,10 0:7:4,10 5:7:3,9 5:7:3,9 0:7:4,10 0:7:4,10 7:7:5,11 5:7:3,9 0:7:4,10 7:7:5,11')
+L('Synkopa w lewej','Włącz klik. Pierwszy chwyt zagraj na „i” po 1, drugi na 3. Powtórz na IV. Aplikacja sprawdza tu harmonię. Porównaj puls z nagraniem w jamie.','0:7:-8,-2 0:7:-8,-2 5:7:-9,-3 5:7:-9,-3')
+group('Rozszerzenia i rootless')
+L('Maj9 i m9','Nona to sekunda przeniesiona o oktawę. Zagraj prymę lewą ręką, prawą tercję, septymę i nonę. Pomiń kwintę.','0:maj9:-12,4,11,14 0:m9:-12,3,10,14')
+L('Bez prymy • A','Zespół gra bas. Na ii ułóż 3–5–7–9. Na V przesuń septymę o półton w dół, uzyskując 13. Na I zacznij znów od tercji.','2:m9:5,9,12,16 7:13:5,9,11,16 0:maj9:4,7,11,14')
+L('Bez prymy • B','Na ii zacznij od septymy, dalej 9–3–5. Porównaj najwyższy głos z poprzednią lekcją. To gotowa melodia nad akordami.','2:m9:0,4,5,9 7:13:-1,4,5,9 0:maj9:-1,2,4,7')
+L('Zawieszenie dominanty','W 9sus4 kwartą zastąp tercję. Puść ją półton niżej, zanim rozwiążesz akord na spokojne 6/9.','7:9sus4:-5,0,5,9 7:9:-5,-1,5,9 0:6/9:-12,4,9,14')
+group('Kadencja molowa')
+L('iiø–V–i','Na ii obniż kwintę, w V zachowaj durową tercję, na i rozwiąż ją do prymy. Zagraj kadencję w trzech tonacjach.','2:ø7:2,5,8,12 7:7:-5,-1,2,5 0:m:0,3,7')
+L('Nona mała','Nad dominantą dodaj dźwięk półton powyżej jej prymy w wyższej oktawie. Rozwiąż go w dół na kwintę toniki.','2:ø7:-10,0,5,8 7:7♭9:-5,-1,5,8 0:m6:-12,3,7,9')
+line('Moll harmoniczna','Podwyższona septyma prowadzi do toniki. Zaśpiewaj skok od ♭6 do 7. Zastosuj końcówkę nad V7♭9 w jamie molowym.','0 2 3 5 7 8 11 12',0,'m')
+line('Moll melodyczna','W jazzie często zachowujemy naturalną sekstę i septymę w obu kierunkach. Porównaj zejście z moll harmoniczną.','0 2 3 5 7 9 11 12 11 9 7 5 3 2 0',0,'mMaj7')
+group('Język bebopu')
+line('Otoczenie tercji','Podejdź z góry diatonicznie, potem z dołu chromatycznie. Wyląduj na tercji i powtórz gest wokół kwinty.','5 3 4 9 6 7')
+line('Skala dominantowa','Do miksolidyjskiej dodaj wielką septymę jako nutę przejściową. Grając ósemkami od prymy w dół, trafisz składnikami akordu na mocne części.','12 11 10 9 7 5 4 2 0',0,'7')
+L('Linia przez kreskę','Nie zaczynaj każdego akordu od prymy. Arpeggio ii prowadzi półtonem do tercji V, septyma V schodzi na tercję I.','2:m7:2 2:m7:5 2:m7:9 2:m7:12 7:7:11 7:7:9 7:7:7 7:7:5 0:maj7:4','line')
+line('Dorycki motyw','W moll doryckim seksta wielka rozjaśnia barwę. Powtórz motyw od innego stopnia. W jamie zagraj drugie powtórzenie o ósemkę później.','0 3 5 2 5 7 5 9 10',0,'m7')
+group('Reharmonizacja')
+L('Substytut trytonowy','Zamień V7 na ♭II7. Tercja i septyma zamieniają role, a bas schodzi półtonami do domu. Zapis klawiszy upraszcza enharmonię.','2:m7:-10,5,12 1:7:-11,5,11 0:maj7:-12,4,11')
+L('Łańcuch dominant','Zagraj III7–VI7–II7–V7–I. Każda dominanta celuje kwartę wyżej. Prowadź najwyższą linię małymi krokami.','4:7:-8,2,8 9:7:-3,1,7 2:7:-10,0,6 7:7:-5,-1,5 0:maj7:-12,-1,4')
+L('Zmniejszony łącznik','Wstaw ♯I°7 między I i ii. To także bezprymowe VI7♭9. Bas idzie półtonami, a dwa głosy pozostają na miejscu przy wejściu w °7.','0:6:0,4,7,9 1:°7:1,4,7,10 2:m7:2,5,9,12')
+L('Backdoor','ivm7–♭VII7 prowadzi do I inną drogą. Zatrzymaj wspólną nutę między pierwszymi dwoma chwytami i słuchaj zejścia ♭6 na 5.','5:m7:-7,3,8 10:7:-2,2,8 0:maj7:-12,-1,4,7')
+group('Kolory zaawansowane')
+line('Skala alterowana','Zacznij moll melodyczną półton powyżej prymy dominanty i graj od jej siódmego stopnia. Usłysz ♭9, ♯9, tercję, ♭5, ♭13 i ♭7.','-5 -4 -2 -1 1 3 5 7',7,'7alt')
+L('Upper structure','Nad tercją i septymą V połóż durowy trójdźwięk zbudowany na ♭VI względem V. Daje ♭13, prymę i ♯9. Rozwiąż napięcia na maj9.','7:7alt:-1,5,15,19,22 0:maj9:0,4,14,19,23')
+line('Półton – cały ton','Nad dominantą ♭9 graj na przemian półton i cały ton. Wytnij z tej skali cztery nuty, przesuń je o małą tercję i posłuchaj symetrii.','-5 -4 -2 -1 1 2 4 5 7',7,'7♭9')
+L('Kwartowe płaszczyzny','Buduj stosy kwart w skali doryckiej. Lewa ręka trzyma tonikę, prawa przesuwa układ. W jamie odpowiedz krótkim motywem po każdym chwycie.','0:m11:-12,2,7,12 0:m11:-12,3,9,14 0:m11:-12,5,10,15')
+group('Dwie ręce i forma')
+L('Drop 2','Weź zwarty maj7. Drugi głos od góry opuść o oktawę do lewej ręki. Zastosuj ten sam zabieg do m7.','0:maj7:0,4,7,11 0:maj7:-5,0,4,11 2:m7:2,5,9,12 2:m7:-3,2,5,12')
+L('Melodia na górze','Prawa trzyma śpiewny głos, lewa podaje krótkie dwudźwięki. Zagraj raz z akcentem na melodii, drugi raz prawie bez akcentu w lewej.','2:m9:0,5,16 7:13:-1,5,16 0:maj9:-1,4,14 0:maj7:-1,4,12')
+L('Trzy centra','Połącz trzy toniki odległe o tercję wielką. Każdą zapowiedz jej dominantą. Śpiewaj prymy nawet wtedy, gdy palce gubią orientację.','0:maj7:-12,4,11 3:7:-9,1,7 8:maj7:-4,0,7 11:7:-1,3,9 4:maj7:-8,3,8 7:7:-5,-1,5 0:maj7:-12,4,11')
+L('Finał • własny chorus','Zagraj szkielet formy. Po egzaminie nagraj w jamie trzy pełne obiegi „Nocnej zmiany”. Najpierw przedstaw temat, potem rozwiń rytm i napięcie, na końcu wróć do tematu. Odsłuchaj bez grania. Czy słychać powrót?','0:maj7:-12,4,11 9:7:-3,1,7 2:m7:-10,0,5 7:7:-5,-1,5 5:m7:-7,3,8 10:7:-2,2,8 0:maj7:-12,4,11 7:7:-5,5,11')
+const levels=['Od zera','Gram ze słuchu','Znam septymy','Gram jazz'],starts=[0,2,3,7],tempos=[56,72,88,108],day=86400000;
+let P={level:-1,id:0,done:{},ex:{},days:{},sound:0,bpm:72,jams:0};
+try{Object.assign(P,JSON.parse(localStorage.blueHour1||'{}'))}catch{}
+function save(){try{localStorage.blueHour1=JSON.stringify(P)}catch{$('status').textContent='Brak zapisu lokalnego. Wyeksportuj postęp.'}}
+function mark(){P.days[new Date().toLocaleDateString('sv-SE')]=1;save()}
+const done=i=>!!P.done[i], passed=g=>!!P.ex[g], openG=g=>g<=starts[P.level]||passed(g-1), ready=g=>groups[g].ids.every(done);
+let mode='learn',idx=0,k=0,pos=0,queue=[],round=0,errors=0,finished=false,hints=true,busy=false,latch=false,held=new Set(),lock=false,timer,clickTimer,pulse=0;
+const trans=n=>n>5?n-12:n,lesson=()=>lessons[idx],seq=()=>mode==='jam'?tracks[$('track').selectedIndex].seq:lesson().seq,target=()=>seq()[pos].ns.map(n=>60+n+trans(k)),bpm=()=>Math.min(220,Math.max(40,+$('bpm').value||72)),beat=()=>60000/bpm(),exam=()=>mode==='exam';
+function symbol(s){return N(s.r+k)+(s.q==='/3'||s.q==='/5'?'/'+N(s.ns[0]+k):s.q)}
+function same(a,b){return a.length===b.length&&pc(a[0])===pc(b[0])&&a.every((v,i)=>v-a[0]===b[i]-b[0])}
+function tree(){
+ let e=$('tree');e.innerHTML='<span class="tag">Twój kurs • '+Object.keys(P.done).length+' / '+lessons.length+'</span><progress max="52" value="'+Object.keys(P.done).length+'"></progress>';
+ groups.forEach(({t,ids},g)=>{
+ let d=el('details','<summary>'+(passed(g)?'✓ ':openG(g)?'':'○ ')+(g+1)+'. '+t+'</summary>');d.open=g===lesson().g;
+ for(let i of [...ids,-1]){
+ let b=el('button',i<0?'◇ Egzamin '+(passed(g)?'✓':''):(done(i)?'✓ ':String(i+1).padStart(2,'0')+'  ')+lessons[i].title,i===idx&&mode==='learn'?'active':'');
+ b.disabled=!openG(g)||(i<0&&!ready(g));b.onclick=()=>i<0?test(g):start(i);d.append(b)}
+ e.append(d)});
+ let cur=e.querySelector('details[open]');if(cur)e.scrollTop=cur.offsetTop-e.querySelector('details').offsetTop
+}
+function voicing(s){return s.ns.map(n=>['1','♭9','2','♭3','3','4','♭5','5','♭6','6','♭7','7'][pc(n-s.r)]).join(' · ')}
+const plain=["Ta sama nuta może być nisko albo wysoko. Znajdź dwa sąsiednie klawisze o tej samej nazwie. Odległość między nimi to oktawa. Zaśpiewaj ten sam dźwięk wyżej.","Idź o jeden klawisz w prawo, wliczając czarne. To półton. Dwa takie kroki to cały ton. Między E i F nie ma czarnego klawisza, więc tam też jest półton.","Zagraj początek, potem nutę cztery klawisze dalej. Wróć i skocz tylko o trzy. Słyszysz różnicę? To dwie tercje, czyli odległości od pierwszego do trzeciego stopnia gamy durowej i molowej.","Gama to uporządkowane dźwięki. Licz je od 1 do 7. Na 8 wracasz do tej samej nazwy wyżej. W C są to same białe klawisze. W innych tonacjach zachowaj te same odległości.","Zagraj trzy nuty razem. To akord. W drugim chwycie przesuń tylko środkowy palec o jeden klawisz w lewo. Ta jedna nuta decyduje, czy słyszysz dur, czy moll.","Zostaw dwie górne nuty tam, gdzie są. Najniższą znajdź wyżej pod tą samą nazwą. Taka zmiana kolejności to przewrót. Akord jest ten sam, choć melodia na górze się zmieniła.","Jeszcze raz przenieś dolną nutę ponad pozostałe. To drugi przewrót. Dzięki niemu możesz wybrać najwyższą nutę akordu tak, żeby pasowała do śpiewanej melodii.","Wyobraź sobie koniec piosenki. Zatrzymaj się na trzecim chwycie, potem dograj ostatni. Słyszysz powrót? I, IV i V to numery dźwięków gamy, od których budujemy te akordy.","Zacznij od przycisku „Porównaj”. Najpierw usłyszysz trzy nuty razem, potem dojdzie czwarta. W ostatnim chwycie tylko ona przesunie się o jeden klawisz w lewo.","Tu najwyższa nuta pozostaje ta sama. Zmieniasz drugą od dołu. Małe m oznacza moll. Gdy przesuniesz ten palec o klawisz w prawo, usłyszysz dur z tą samą małą septymą.","Przy drugiej zmianie chwytu ruszasz trzecią nutę od dołu. Powstaje ø7. Potem obniżasz też ostatnią nutę i dostajesz °7. Posłuchaj, jak kolejne odległości stają się równe.","To jeden z najczęstszych jazzowych sposobów zakończenia frazy. Policz od początku gamy do 2, potem 5, potem 1. Od tych dźwięków budujemy trzy akordy. Zatrzymaj się na drugim i zaśpiewaj, dokąd chcesz wrócić.","Z całego akordu zostaw tylko dwie nuty. Jedna zdradza dur lub moll, druga rodzaj septymy. Słuchaj, jak raz jeden, raz drugi palec schodzi o klawisz. Tak łączy się akordy bez skakania ręką.","Zamień kolejność dwóch nut z poprzedniej lekcji. Teraz najpierw ruszy się dolna. Spróbuj zanucić tylko ją. Każdy palec może prowadzić własną krótką melodię.","Lewą ręką dodaj pojedynczy niski dźwięk. To podstawa akordu. Prawą powtórz dwa dźwięki z poprzednich ćwiczeń. Porównaj, jak brzmi sama prawa i jak brzmią obie ręce.","Zamiast kończyć po pierwszym akordzie, zagraj drogę powrotną do niego. Drugi chwyt wprowadza nutę spoza gamy, która prowadzi do następnego akordu. Taka końcówka pozwala zapętlić fragment.","Masz cztery nuty akordu durowego z wielką septymą. Przenoś po jednej z dołu na górę. Po czterech zmianach wrócisz do tego samego układu wyżej.","Zrób tę samą wędrówkę z akordem molowym. Nucąc najwyższą nutę każdego chwytu, usłyszysz melodię, mimo że nazwa akordu się nie zmienia.","Tutaj podstawą jest dur z małą septymą. Zagraj cztery różne ustawienia. Wybierz to, z którego najłatwiej byłoby przejść do następnego akordu.","W tym akordzie obniżona jest też kwinta, czyli zwykle trzecia nuta czterodźwięku w podstawowej kolejności. Śledź ją w kolejnych chwytach. Poznasz ten kolor także w innym układzie.","Zagraj pierwsze trzy nuty jak krótkie pytanie. Zrób oddech. Pozostałe trzy zagraj jak odpowiedź. To początek improwizacji, bo możesz zmienić sam rytm i już masz nową frazę.","Masz tylko pięć różnych nut do wyboru. Taki zestaw to pentatonika. Po ćwiczeniu wybierz trzy z nich i wymyśl dwie różne melodie z tych samych klawiszy.","Policz głośno 1, 2, 3, 4. Na każdą kolejną jedynkę graj pokazaną nutę. Jest to tercja kolejnego akordu, dzięki której melodia pokazuje zmianę harmonii nawet bez pełnych chwytów.","Najpierw dotknij klawisza tuż po lewej od celu. Dopiero potem zagraj cel i przytrzymaj go dłużej. Pierwsza nuta może zgrzytać. Sens usłyszysz dopiero po drugiej.","W obrębie jednego uderzenia powiedz DAaa-da. Pierwsza nuta trwa dłużej, druga wpada tuż przed następnym uderzeniem. Demo pokazuje jeden z wariantów swingu. Powtórz go ze słuchu.","Między dwoma dźwiękami pojawia się dodatkowy klawisz. Prześlizgnij się przez niego zamiast się zatrzymywać. Ten lekki zgrzyt to jeden z kolorów bluesa.","Licz cztery uderzenia na każdy chwyt. Jeden taki odcinek to takt. Po dwunastu wracasz na początek. Spróbuj usłyszeć pierwszą zmianę po czterech taktach bez patrzenia na ekran.","Powiedz „raz i dwa i trzy i cztery i”. Zagraj na pierwsze „i”, potem na „trzy”. Akcent pomiędzy uderzeniami to synkopa. Noga nadal wybija równy puls.","Policz do ósmej nuty gamy. Jesteś znów na początku, tylko wyżej. Zagraj jeszcze następną. To nona, czyli dziewiąty stopień. Posłuchaj, jak brzmi jako najwyższa nuta chwytu.","Wyobraź sobie, że basista już gra podstawę akordu. Pomiń ją i zagraj pozostałe kolory. Przy pierwszej zmianie wystarczy poruszyć jednym palcem, choć nazwa akordu się zmienia.","Te same kolory ułóż w innej kolejności. Posłuchaj najwyższej nuty w obu wersjach. Wybieraj układ, który lepiej pasuje pod Twoją melodię.","W pierwszym chwycie jedna nuta brzmi jak zawieszone pytanie. Przesuń ją o klawisz w lewo. To przejście od sus4 do zwykłej tercji. Potem wróć do pierwszego stopnia gamy.","Wracamy drogą 2–5–1, ale kończymy w moll. W pierwszym chwycie pojawia się obniżona kwinta. Zaśpiewaj ostatnią nutę basu, zanim zagrasz finał.","Nad podstawą środkowego akordu znajdź jej powtórzenie oktawę wyżej i idź o jeden klawisz w prawo. Ten dźwięk to mała nona. W ostatnim akordzie schodzi o klawisz w lewo.","W końcówce tej gamy słychać szeroki skok, a zaraz po nim bardzo mały krok. Ostatnie dwie nuty dzieli tylko półton. To on tak wyraźnie kieruje ucho do domu.","Porównaj z poprzednią gamą. Szósta nuta jest teraz o klawisz wyżej. Duży skok znika. W tym jazzowym wariancie schodzisz tymi samymi klawiszami, którymi wchodzisz.","Zamiast od razu trafić w cel, zagraj nutę nad nim, potem tuż pod nim i dopiero cel. Powtórz ten gest wokół kolejnej nuty. To sposób na ozdobienie prostej melodii.","Schodząc, dodaj jeden klawisz między górnym początkiem gamy a jej siódmą nutą. Graj po dwie nuty na uderzenie. Dźwięki akordu wypadają wtedy razem z pulsem.","Zagraj pierwszy akord po jednej nucie. Przejdź do drugiego najmniejszym możliwym krokiem. Nie przerywaj melodii tylko dlatego, że zmienił się akord.","Zagraj krótki pomysł i zacznij go drugi raz trochę wyżej. Posłuchaj szóstej nuty gamy doryckiej. Jest wyższa niż w zwykłej gamie molowej i rozjaśnia brzmienie.","Podmień środkowy akord na inny, którego podstawa leży sześć klawiszy dalej. To odległość zwana trytonem. Dwa ważne dźwięki zostają, a bas schodzi teraz klawisz po klawiszu.","Każdy chwyt przez chwilę brzmi tak, jakby następny miał zakończyć piosenkę. Tymczasem kolejny znów buduje napięcie. Śpiewaj najniższą nutę, aż dojdziesz do końca.","Między dwa akordy wstaw trzeci, tak żeby bas szedł po jednym klawiszu. To krótki most. Porównaj przejście z nim i bez niego.","To inna droga do tego samego zakończenia. Zamiast zwykłego V–I grasz najpierw molowy akord na czwartym stopniu, potem akord na obniżonym siódmym. Posłuchaj powrotu do dur.","Nad akordem, który ma prowadzić do następnego, celowo zmieniamy kilka nut o półton. Powstaje ostre napięcie. Po ćwiczeniu zagraj zwykły akord durowy tonacji i usłysz ulgę.","Podziel pierwszy chwyt na dwa kawałki. Lewa ręka gra dwie nuty, prawa zwykły akord durowy dużo wyżej. Razem tworzą złożone brzmienie. Usłysz osobno każdą rękę, potem połącz.","Od pierwszej nuty przesuwaj się o jeden klawisz, potem o dwa, znów o jeden i o dwa. Wzór powtarza się co trzy klawisze. Wybierz cztery nuty i powtórz je wyżej.","Zamiast układać akord co drugi stopień gamy, układaj go co czwarty, licząc nutę startową jako pierwszą. Lewa ręka trzyma jeden bas, a prawa przenosi układ wyżej.","Policz nuty od góry. Drugą przenieś o oktawę w dół do lewej ręki. Pozostałe zostają. Ten sposób rozsuwania dźwięków nazywa się Drop 2.","Najwyższy dźwięk potraktuj jak wokal w miksie. Reszta to podkład. Zagraj górę wyraźnie, dół ciszej. Sprawdź, czy umiesz zanucić samą górę po zakończeniu.","Trzy różne akordy przez chwilę brzmią jak dom. Ich podstawy dzielą cztery półtony w dół. Zagraj tylko chwyty oznaczone maj7, potem dodaj akordy, które je zapowiadają.","Osiem taktów to jeden obieg. Nagraj trzy. W pierwszym wymyśl krótką melodię, w drugim zmień jej rytm, w trzecim wróć do początku. Czy po odsłuchu nadal rozpoznajesz pierwszy pomysł?"];
+const words=[
+['Półton, cały ton, ♭ i ♯','Półton to jeden krok na najbliższy klawisz, biały albo czarny. Cały ton to dwa kroki. ♭ oznacza krok w lewo, ♯ w prawo. B to polskie H, a B♭ to polskie B.'],
+['Gama, tonacja, stopień','Gama to uporządkowana seria nut. Tonacja mówi, który dźwięk odczuwasz jako dom i czy podstawowy akord jest durowy, czy molowy. Stopień to numer nuty w gamie. W C-dur licz C D E F G A B jako 1 2 3 4 5 6 7.'],
+['Akord, pryma, bas','Akord to kilka nut, które razem tworzą brzmienie. Pryma to nuta, od której akord bierze nazwę. W Cmaj7 to C. Bas to najniższa grana nuta. Nie zawsze jest prymą.'],
+['Interwał, oktawa i numery','Interwał to odległość dwóch nut. Nazwy po kolei to pryma, sekunda, tercja, kwarta, kwinta, seksta, septyma i oktawa. Od C do E licz C–D–E, czyli trzy nazwy. To tercja. Na klawiaturze wykonujesz cztery kroki po półtonie. Oktawa to 12 takich kroków. Cyfra w C4 mówi, na jakiej wysokości grasz C.'],
+['Dur, moll, tercja i kwinta','W C-dur grasz C E G. W C-moll grasz C E♭ G. Zmienia się tercja, czyli E lub E♭. Kwinta G jest w obu akordach siedem półtonów nad C. Trójdźwięk to akord z trzech różnych nut.'],
+['Septyma, maj7, 7, m7','Septyma jest odległością od pierwszej do siódmej nazwy nuty. Od C do B jest 11 półtonów, czyli septyma wielka. Od C do B♭ jest 10, czyli mała. Cmaj7 = C E G B. C7 = C E G B♭. Cm7 = C E♭ G B♭. Siódemka nie oznacza siedmiu klawiszy naraz.'],
+['Dominanta, tonika, rozwiązanie','Tonika jest jak kropka na końcu zdania. Dominanta zapowiada tę kropkę. W C-dur G7 prowadzi do C. W F-dur C7 prowadzi do F. Przejście od napięcia do spokoju to rozwiązanie. W bluesie akord z 7 może też sam brzmieć jak dom.'],
+['ii–V–I i kadencja','Kadencja to połączenie akordów, które porządkuje zakończenie frazy. W C-dur stopnie 2, 5 i 1 to D, G i C. Jazzowy przykład to Dm7, G7 i Cmaj7. Małe cyfry rzymskie oznaczają zwykle moll, duże dur.'],
+['Przewrót, głos, voicing, rootless','Głos to jedna linia w akordach, jak osobna ścieżka w DAW. Voicing to wybór nut i ich wysokości. Przewrót zmienia to, który składnik jest na dole. Rootless oznacza układ bez prymy. Może ją grać basista.'],
+['9, 11, 13 i sus4','Po 8 liczenie idzie dalej. Nona (9) to sekunda oktawę wyżej, 11 to kwarta wyżej o oktawę, 13 to seksta wyżej o oktawę. W C są to D, F, A. W sus4 kwartą zastępujesz tercję, np. zamiast E grasz F.'],
+['ø7, °7 i alt','Cm7 to C E♭ G B♭. Obniż G na G♭, a dostaniesz Cø7, czyli półzmniejszony. Obniż jeszcze B♭ o półton do klawisza A i masz C°7, czyli zmniejszony. Alt oznacza zmienione kwinty lub nony nad akordem dominantowym.'],
+['Takt, puls, fraza i chorus','Puls to równe uderzenia. W 4/4 licz cztery na takt. BPM podaje liczbę uderzeń na minutę. Ósemki dzielą ćwierćnutę na dwie części. Fraza jest jak muzyczne zdanie, motyw to krótki rozpoznawalny pomysł. Chorus w jazzie to jeden obieg całej formy.'],
+['Skala, arpeggio i improwizacja','Skala jest zestawem nut, z którego możesz budować melodie. Arpeggio to nuty akordu zagrane po kolei. Improwizując, możesz zacząć od tych nut i zmieniać rytm, dokładać krótkie przejścia i robić pauzy.']
+];
+function dictionary(){popup('<div class="tag">Słownik • od podstaw</div><h1>Co to znaczy?</h1>'+words.map(([a,b])=>'<details><summary>'+a+'</summary><p>'+b+'</p></details>').join(''))}
+function audition(frames){
+ audio();stop();panic();busy=true;$('play').textContent='■ Stop';$('key').disabled=true;
+ let i=0;function run(){if(i===frames.length){stop();show();return}
+ demo=frames[i++];demo.forEach(n=>voice(n,.72,P.sound,.88));$('heard').textContent='Słyszysz: '+demo.map(nn).join(' · ');loop=setTimeout(run,1100)}run()
+}
+function explain(){
+ let box=$('coach');$('lessonHelp').hidden=mode==='jam'||exam()||!hints||finished;box.hidden=mode==='jam'||exam()||!hints||finished;if(box.hidden){box.replaceChildren();return}
+ let s=seq()[pos],a=target(),r=60+trans(k),root=N(r),ch=lesson().kind==='chord',prev=pos?seq()[pos-1].ns.map(n=>r+n):[],body='',choices=[];
+ let notes=x=>x.map(N).join(' – '),add=(label,...frames)=>choices.push([label,frames]);
+ if(idx===8){
+ let spell=['C D E F G A B C B♭','D♭ E♭ F G♭ A♭ B♭ C D♭ C♭','D E F♯ G A B C♯ D C','E♭ F G A♭ B♭ C D E♭ D♭','E F♯ G♯ A B C♯ D♯ E D','F G A B♭ C D E F E♭','G♭ A♭ B♭ C♭ D♭ E♭ F G♭ F♭','G A B C D E F♯ G F','A♭ B♭ C D♭ E♭ F G A♭ G♭','A B C♯ D E F♯ G♯ A G','B♭ C D E♭ F G A B♭ A♭','B C♯ D♯ E F♯ G♯ A♯ B A'][k].split(' ');
+ let major=[r,r+4,r+7],big=[...major,r+11],small=[...major,r+10],home=[r,r+5,r+9,r+12];
+ let scale=[0,2,4,5,7,9,11,12].map(x=>r+x);
+ body='<b>Skąd ta siódemka?</b> Policz nuty gamy od '+root+'. Pierwsza też się liczy.<div class="ladder">'+scale.map((n,i)=>'<span class="'+(i===6?'seven':'')+'"><small>'+(i+1)+'</small>'+spell[i]+'</span>').join('')+'</div>'+
+ 'Od '+root+' do '+spell[6]+' jest siedem nazw nut. Tę odległość nazywamy <b>septymą</b>. Gdy brakuje jednego klawisza do następnego '+root+', to septyma <b>wielka</b> (11 półtonów).'+
+ '<div class="compare"><div><b>'+root+'maj7</b> '+notes(major)+' – <strong>'+N(r+11)+'</strong></div><div><b>'+root+'7</b> '+notes(major)+' – <strong>'+N(r+10)+'</strong></div></div>'+
+ 'Zamień '+N(r+11)+' na '+N(r+10)+', czyli najbliższy klawisz po lewej. To właśnie „obniż o półton”. Teraz od '+root+' masz 10 półtonów, czyli septymę <b>małą</b>.'+(k===0?' B to polskie H. B♭ to czarny klawisz między A i B.':'')+
+ '<details><summary>Dlaczego mówi się „dominanta”?</summary><p>Posłuchaj '+root+'7 → '+N(r+5)+'. '+N(r+4)+' idzie o klawisz w prawo na '+N(r+5)+', a '+N(r+10)+' o klawisz w lewo na '+N(r+9)+'. Te dwa małe ruchy dają wrażenie, że fraza się domyka. W tonacji '+N(r+5)+'-dur akord '+root+'7 pełni rolę dominanty, czyli zapowiada powrót do domu. W bluesie ten sam chwyt może być już domem.</p></details>';
+ if(scale.some((n,i)=>N(n)!==spell[i])||spell[8]!==N(r+10))body+='<small> W gamie i na klawiaturze ten sam klawisz może mieć dwie nazwy: '+[...scale,r+10].flatMap((n,i)=>N(n)!==spell[i]?[spell[i]+' = '+N(n)]:[]).join(', ')+'.</small>';
+ add(root+' • trzy nuty',major);add(root+'maj7',big);add(root+'7',small);add('Porównaj',major,big,small);add(root+'7 → '+N(r+5),small,home)
+ }else{
+ if(ch){
+ body='<b>'+symbol(s)+'</b> • '+notes(a)+'. ';
+ if(prev.length&&prev.length===a.length){
+ let keep=a.filter(n=>prev.includes(n)),out=prev.filter(n=>!a.includes(n)),into=a.filter(n=>!prev.includes(n));
+ if(!out.length)body+='Powtórz ten sam chwyt.';
+ else if(out.length===1){let delta=into[0]-out[0];body+='Zmień tylko '+nn(out[0])+' na '+nn(into[0])+'. '+(Math.abs(delta)===12?'To ta sama nuta oktawę '+(delta>0?'wyżej.':'niżej.'):Math.abs(delta)===1?'To sąsiedni klawisz po '+(delta>0?'prawej.':'lewej.'):'')}
+ else if(keep.length)body+='W obu chwytach znajdziesz '+keep.map(nn).join(', ')+'. ';
+ else body+='Porównaj najwyższy dźwięk: '+nn(prev.at(-1))+' → '+nn(a.at(-1))+'. '
+ }else body+='Zacznij od najniższego klawisza '+nn(a[0])+'.';
+ add('Po jednej nucie',...a.map(n=>[n]));add('Razem',a);if(prev.length)add('Poprzedni → teraz',prev,a)
+ }else{
+ let delta=prev.length?a[0]-prev[0]:0;
+ body=prev.length?'Z '+nn(prev[0])+' na '+nn(a[0])+'. '+(delta?'Policz kroki w '+(delta>0?'prawo':'lewo')+' (także czarne klawisze): '+Math.abs(delta)+'. Nie licz klawisza startowego.':'Powtórz tę samą nutę.'):'Zacznij od '+nn(a[0])+'. Posłuchaj i spróbuj zanucić, zanim zagrasz.';
+ add('Ta nuta',a);if(prev.length)add('Posłuchaj kroku',prev,a)
+ }}
+ box.innerHTML='<div>'+body+'</div><div class="row" id="listen"></div><small id="heard"></small>';
+ for(let [label,frames] of choices){let b=el('button','▷ '+label);b.onclick=()=>audition(frames);$('listen').append(b)}
+}
+btn('dictionary',dictionary);
+function show(){
+ let jam=mode==='jam',l=lesson(),s=seq(),tr=tracks[$('track').selectedIndex];
+ for(let id of ['learn','daily','jam'])$(id).classList.toggle('active',mode===id);
+ $('profile').textContent=levels[P.level]||'Poziom';$('key').value=k;$('key').disabled=exam()||mode==='daily';
+ $('session').hidden=!jam;$('hint').hidden=jam||exam();$('hint').textContent=hints?'Ukryj wskazówki':'Pokaż wskazówki';
+ $('label').textContent=jam?'Studio • 4/4':(exam()?'Egzamin':mode==='daily'?'Powtórka':'Lekcja '+(idx+1))+(queue.length?' • '+(round+1)+' / '+queue.length:'')+'  /  '+groups[l.g].t;
+ $('title').textContent=jam?tr.t:idx===8&&!exam()?'Co zmienia jedna nuta?':l.title;
+ $('desc').textContent=jam?tr.d:exam()?'Bez podświetlania odpowiedzi. Dopuszczalny jeden błąd na cały egzamin. '+(l.kind==='line'?'Powtórz ze słuchu. Użyj przycisku „Posłuchaj”.':'Zagraj kolejno wskazane układy.'):hints?plain[idx]:'Zagraj z pamięci albo posłuchaj przykładu.';
+ $('dictionary').hidden=exam();$('original').textContent=l.desc;
+ $('now').textContent=jam||exam()||!hints||finished?'':idx===8?['1. Zagraj cztery nuty razem.','2. Puść akord. Zagraj ponownie z górną nutą o klawisz niżej.','3. Wróć do pierwszego chwytu. Słyszysz różnicę?'][pos]:l.kind==='chord'?'Po każdym chwycie puść wszystkie klawisze.':'Graj po jednej nucie.';
+ explain();
+ $('play').hidden=exam()&&l.kind!=='line';$('play').textContent=busy?'■ Stop':jam?'▶ Graj podkład':'▶ Posłuchaj';
+ $('next').hidden=!finished||jam;$('next').textContent=exam()&&errors>1?'Powtórz egzamin':mode==='learn'&&idx%4===3&&ready(l.g)?'Egzamin →':'Dalej →';
+ $('steps').replaceChildren(...s.map((v,i)=>el('div','<small>'+(i+1)+'</small>'+(l.kind==='line'&&!jam?(hints?N(v.ns[0]+k):'♪'):symbol(v)), 'ch '+(i===pos?'now':i<pos?'past':''))));
+ $('task').textContent=jam?'Takt '+(pos+1)+' / '+s.length+' • Składniki akordu: '+target().map(N).join(' · '):finished?'Koniec próby':(l.kind==='line'?'Graj po jednej nucie':'Zagraj razem od dołu')+(hints?'  •  '+target().map(nn).join('   '):'  •  '+(pos+1)+' / '+s.length)+(exam()&&l.kind==='chord'?' • stopnie od basu: '+voicing(s[pos]):'');
+ $('info').textContent='C środkowe = C4 • '+(jam?'swobodna gra':'możesz przenieść całość o oktawę')+' • A = '+nn(oct);
+}
+function init(){
+ $('lessonHelp').open=true;
+ stop();panic();pos=0;finished=false;hints=!exam()&&mode!=='daily';$('msg').textContent=exam()?'Błędy: '+errors:'';show();tree()
+}
+function start(i){mode='learn';queue=[];idx=P.id=i;save();init()}
+function test(g){mode='exam';round=errors=0;let count=[1,1,2,3][P.level];queue=Array.from({length:count},(_,r)=>groups[g].ids.map((i,j)=>[i,circle[(r*4+j+g)%([1,4,8,12][P.level])]])).flat();loadRound()}
+function loadRound(){if(mode==='daily')errors=0;[idx,k]=queue[round];init()}
+function daily(){
+ let pool=lessons.filter(l=>done(l.id)).sort((a,b)=>P.done[a.id].due-P.done[b.id].due);
+ if(!pool.length){start(P.id);$('msg').textContent='Zalicz pierwszą lekcję, aby uruchomić powtórki.';return}
+ mode='daily';round=errors=0;queue=pool.slice(0,4).map((l,i)=>[l.id,circle[(Math.floor(Date.now()/day)+i)%12]]);loadRound()
+}
+function complete(){
+ finished=true;let g=lesson().g;
+ if(!exam()){let prev=P.done[idx],n=(prev?.n||0)+1;P.done[idx]={n,due:Date.now()+day*[1,3,7,14,30][Math.min(n-1,4)]}}
+ if(mode==='daily'&&errors)P.done[idx]={n:0,due:Date.now()};if(exam()&&round===queue.length-1&&errors<=1)P.ex[g]=true;
+ mark();tree();show();$('msg').textContent=exam()?(errors>1?'Dwa błędy. Wróć do ćwiczeń lub spróbuj ponownie.':round===queue.length-1?'Zdane! '+(g===12?'Czas na finałowy jam.':'Kolejny moduł otwarty.'):'Dobrze • błędy: '+errors):'✓ Zaliczone. Teraz spróbuj bez patrzenia na ręce.'
+}
+function advance(){
+ if(exam()&&errors>1)return test(lesson().g);
+ if(queue.length&&++round<queue.length)return loadRound();
+ if(mode==='daily')return start(P.id);
+ let g=lesson().g;if(!exam()&&idx%4===3&&ready(g))return test(g);
+ if(exam()&&g===12){$('track').selectedIndex=4;return jam()}
+ start(exam()?groups[g+1].ids[0]:idx%4===3?groups[g].ids.find(i=>!done(i)):idx+1)
+}
+function judge(){
+ clearTimeout(timer);if(!held.size||lock||busy||mode==='jam'||finished)return;
+ let a=[...held].sort((a,b)=>a-b),b=target();lock=true;
+ if(same(a,b)){if(pos===seq().length-1)complete();else{pos++;show();$('msg').textContent='✓ Dobrze'+(exam()?' • błędy: '+errors:'')}}
+ else{errors++;$('msg').textContent=exam()?'Błąd '+errors+'/2':a.length!==b.length?'Zagraj '+b.length+' dźw. razem. Puść i spróbuj ponownie.':a.every(v=>b.some(w=>pc(w)===pc(v)))?'Sprawdź przewrót i rozstaw głosów.':'Słychać '+a.map(N).join(' · ')+'. Spróbuj ponownie.';if(exam()&&errors>1)complete()}
+}
+function choose(){
+ let m=$('modal');m.innerHTML='<div class="tag">Blue Hour / Twój punkt startu</div><h1>Jak dziś grasz?</h1><p>Poziom zmienia początek kursu, tempo i liczbę tonacji na egzaminie. Zachowasz dotychczasowe wyniki.</p>';
+ levels.forEach((v,i)=>{let b=el('button',v+'<br><small>'+['Klawisze, interwały i trójdźwięki','Zacznij od septym i kadencji ii–V–I','Prowadzenie głosów • dwie rundy egzaminu','Rootless i reharmonizacja • trzy rundy'][i]+'</small>','level');b.onclick=()=>{P.level=i;$('bpm').value=P.bpm=tempos[i];k=0;m.close();start(starts[i]*4)};m.append(b)});m.showModal()
+}
+const tails=new Set();let ctx,master,buffers={},voices=new Map(),pedal=false,oct=60,trail=[],demo=[],ports,loaded=false;
+const offsets=new WeakMap();let lastMidi=null,dirty=false;
+function onset(b){
+ const len=Math.min(b.length,Math.floor(.15*b.sampleRate));let first=len,peak=0;
+ for(let c=0;c<b.numberOfChannels;c++){let a=b.getChannelData(c);for(let i=0;i<len;i++)peak=Math.max(peak,Math.abs(a[i]))}
+ let threshold=Math.max(.001,peak*.035);
+ for(let c=0;c<b.numberOfChannels;c++){let a=b.getChannelData(c);for(let i=0;i<first;i++)if(Math.abs(a[i])>=threshold){first=i;break}}
+ return first===len?0:Math.max(0,first/b.sampleRate-.00035)
+}
+function metrics(){
+ if(!ctx)return;
+ let ms=x=>Number.isFinite(x)?(1000*x).toFixed(1)+' ms':'brak danych';
+ $('delay').textContent=(lastMidi===null?'':'Obsługa MIDI ≈ '+lastMidi.toFixed(1)+' ms • ')+($('monitor').selectedIndex?'':('Bufor ≈ '+ms(ctx.baseLatency)+' • wyjście ≈ '+ms(ctx.outputLatency)));
+}
+setInterval(metrics,750);
+let liveWave,armed=new Map(),pending=new Set();
+function prepareLive(n){
+ if(!ctx||armed.has(n))return;
+ let base=Math.min(96,Math.max(24,Math.round(n/3)*3)),b=buffers[base],o,g=ctx.createGain();
+ if(b){o=ctx.createBufferSource();o.buffer=b;o.playbackRate.value=2**((n-base)/12)}
+ else{
+ if(!liveWave)liveWave=ctx.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.46,.17,.1,.047,.03]));
+ o=ctx.createOscillator();o.setPeriodicWave(liveWave);o.frequency.value=440*2**((n-69)/12)
+ }
+ o.connect(g);g.connect(master);armed.set(n,{o,g,b,base})
+}
+function queueLive(n){
+ if(pending.has(n))return;pending.add(n);
+ setTimeout(()=>{pending.delete(n);prepareLive(n)},0)
+}
+function liveNote(n,v){
+ prepareLive(n);let {o,g,b,base}=armed.get(n);armed.delete(n);
+ let t=ctx.currentTime,amp=(b ? .57 : .16)*v,p=g.gain;
+ p.setValueAtTime(0,t);p.linearRampToValueAtTime(amp,t+.00022);
+ if(b)o.start(0,offsets.get(b)||0);else o.start();
+ p.exponentialRampToValueAtTime(amp*.42,t+.45);p.exponentialRampToValueAtTime(.00001,t+8);o.stop(t+9);
+ queueLive(n);
+ return ()=>{let t=ctx.currentTime;if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else p.cancelScheduledValues(t);p.setTargetAtTime(.00001,t,.04);try{o.stop(t+.25)}catch{}}
+}
+function renewSample(base){
+ for(let [n,a] of armed)if(a.base===base&&!a.b){a.o.disconnect();a.g.disconnect();armed.delete(n);queueLive(n)}
+}
+async function pickOutput(){
+ audio();
+ try{
+ if(!ctx.setSinkId||!navigator.mediaDevices?.selectAudioOutput){$('status').textContent='Wybierz przewodowe wyjście w ustawieniach dźwięku systemu. Aplikacja używa wyjścia domyślnego.';return}
+ let selected=await navigator.mediaDevices.selectAudioOutput();await ctx.setSinkId(selected.deviceId);$('output').textContent=selected.label||'Wybrane wyjście';metrics()
+ }catch(e){$('status').textContent='Nie zmieniono wyjścia audio. '+e.message}
+}
+btn('output',pickOutput);
+function audio(){
+ if(!ctx){
+ try{ctx=new AudioContext({latencyHint:.001})}catch{ctx=new AudioContext({latencyHint:'interactive'})}
+ master=ctx.createGain();let soft=ctx.createWaveShaper();soft.oversample='none';
+ soft.curve=Float32Array.from({length:4097},(_,i)=>{let x=i/2048-1;return Math.tanh(x*1.35)/1.35});
+ master.connect(soft).connect(ctx.destination);master.gain.value=$('volume').value/100;
+ let warm=ctx.createBufferSource();warm.buffer=ctx.createBuffer(1,128,ctx.sampleRate);warm.connect(master);warm.start();for(let n=36;n<=96;n++)queueLive(n)
+ }
+ if(ctx.state==='suspended')ctx.resume();
+ if(!loaded){loaded=true;setTimeout(samples,0)}
+}
+async function samples(){
+ let list=[60,57,63,54,66,51,69,48,72,45,75,42,78,39,81,36,84,33,87,30,90,27,93,24,96];
+ async function worker(){while(list.length){let n=list.shift(),file=['C','Ds','Fs','A'][n%12/3]+(Math.floor(n/12)-1);
+ try{let r=await fetch('https://tonejs.github.io/audio/salamander/'+file+'.mp3');if(r.ok){let b=await ctx.decodeAudioData(await r.arrayBuffer());offsets.set(b,onset(b));buffers[n]=b;renewSample(n)}}catch{}
+ $('bank').textContent=Object.keys(buffers).length?'Grand • '+Object.keys(buffers).length+'/25':'Synteza offline'}}
+ await Promise.all([worker(),worker(),worker()])
+}
+function voice(n,v=.72,type=P.sound,duration=0){
+ let t=ctx.currentTime,g=ctx.createGain(),filter=ctx.createBiquadFilter(),f=440*2**((n-69)/12),src=[],base=Math.min(96,Math.max(24,Math.round(n/3)*3)),sample=type<2&&buffers[base];
+ filter.frequency.value=type===1?950+v*1300:3000+v*7500;filter.Q.value=.15;filter.connect(g).connect(master);
+ function osc(h,a){let o=ctx.createOscillator(),gain=ctx.createGain();o.frequency.value=h*f;gain.gain.value=a;o.connect(gain).connect(filter);src.push(o);return o}
+ if(sample){let o=ctx.createBufferSource();o.buffer=sample;o.playbackRate.value=2**((n-base)/12);o.connect(filter);src.push(o)}
+ else if(type===2){let o=osc(1,1),mod=ctx.createOscillator(),amt=ctx.createGain();mod.frequency.value=f*3.01;amt.gain.setValueAtTime(f*2.7*v,t);amt.gain.exponentialRampToValueAtTime(.1,t+.8);mod.connect(amt).connect(o.frequency);src.push(mod);osc(2,.12)}
+ else if(type===3){osc(1,1);osc(2,.24)}
+ else{osc(1,.73);osc(1.001,.25);osc(2.001,.32);osc(3.008,type===1?.06:.17);osc(4.015,.05)}
+ let a=(sample ? .68 : type===3 ? .24 : .175)*v;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+(type===1?.0015:.00045));g.gain.exponentialRampToValueAtTime(a*.38,t+.48);g.gain.exponentialRampToValueAtTime(.00001,t+10);
+ src.forEach(o=>{if(sample)o.start(0,offsets.get(sample)||0);else o.start();o.stop(t+11)});
+ let end=(when=ctx.currentTime)=>{if(g.gain.cancelAndHoldAtTime)g.gain.cancelAndHoldAtTime(when);else g.gain.cancelScheduledValues(when);g.gain.setTargetAtTime(.00001,when,type===3?.025:.055);src.forEach(o=>{try{o.stop(when+.35)}catch{}})};
+ if(duration){end(t+duration);tails.add(end);setTimeout(()=>tails.delete(end),duration*1000+400)}return end
+}
+function on(n,v=.75,stamp=null){
+ if(held.has(n))return;
+ if(stamp===null||!$('monitor').selectedIndex){
+ if(!ctx||ctx.state!=='running')audio();
+ voices.get(n)?.();voices.set(n,P.sound===0?liveNote(n,v):voice(n,v))
+ }
+ if(stamp!==null)lastMidi=Math.max(0,performance.now()-stamp);
+ wasRelease=false;sustained.delete(n);held.add(n);trail.push({n,t:performance.now()});if(recording)capture(n,v);
+ if(!latch&&mode!=='jam'&&!busy&&!finished){clearTimeout(timer);if(lesson().kind==='line')judge();else timer=setTimeout(judge,held.size>=target().length?52:280)}
+ updateNotes()
+}
+function off(n){
+ if(!held.has(n))return;
+ if(!latch&&mode!=='jam'&&lesson().kind!=='line')judge();
+ wasRelease=true;if(pedal)sustained.add(n);held.delete(n);if(recording)capture(n,0);if(!pedal){voices.get(n)?.();voices.delete(n)}
+ let item=trail.find(e=>e.n===n&&!e.end);if(item)item.end=performance.now();if(!held.size)lock=false;updateNotes()
+}
+function sustain(x){pedal=x;if(!x){sustained.clear();updateNotes()}if(!x)for(let [n,e] of voices)if(!held.has(n)){e();voices.delete(n)}}
+const shapes=[
+['','durowy',4,7],['m','molowy',3,7],['dim','zmniejszony',3,6],['aug','zwiększony',4,8],['sus2','z sekundą zamiast tercji',2,7],['sus4','z kwartą zamiast tercji',5,7],
+['maj7','dur z septymą wielką',4,7,11],['7','dur z septymą małą',4,7,10],['m7','moll z septymą małą',3,7,10],['mMaj7','moll z septymą wielką',3,7,11],['m7♭5','półzmniejszony · ø7',3,6,10],['dim7','zmniejszony · °7',3,6,9],
+['6','dur z sekstą',4,7,9],['m6','moll z sekstą',3,7,9],['7sus4','dominantowy sus4',5,7,10],['7sus2','dominantowy sus2',2,7,10],['7♯5','z podwyższoną kwintą',4,8,10],['7♭5','z obniżoną kwintą',4,6,10],['maj7♯5','zwiększony z septymą wielką',4,8,11],
+['add9','dur z dodaną noną',2,4,7],['madd9','moll z dodaną noną',2,3,7],['6/9','dur z sekstą i noną',2,4,7,9],['m6/9','moll z sekstą i noną',2,3,7,9],
+['9','dominantowy z noną',2,4,7,10],['maj9','durowy z noną',2,4,7,11],['m9','molowy z noną',2,3,7,10],['9sus4','zawieszony z noną',2,5,7,10],['7♭9','z małą noną',1,4,7,10],['7♯9','z podwyższoną noną',3,4,7,10],['7♭13','z obniżoną tercdecymą',4,7,8,10],
+['11','dominantowy z undecymą',2,4,5,7,10],['m11','moll z undecymą',2,3,5,7,10],['maj9♯11','z podwyższoną undecymą',2,4,6,7,11],['9♯11','dominantowy z ♯11',2,4,6,7,10],['13','dominantowy z sekstą i noną',2,4,7,9,10],['13','dominantowy z tercdecymą',2,4,5,7,9,10],['13','dominantowy z sekstą',4,7,9,10],['maj13','durowy z tercdecymą',2,4,7,9,11],['m13','molowy z tercdecymą',2,3,7,9,10],
+['7alt','z ♯9 i ♭13',3,4,8,10],['7♭9♭13','z ♭9 i ♭13',1,4,8,10]
+];
+const masks=new Map(),maskOf=notes=>notes.reduce((m,n)=>m|(1<<pc(n)),0);
+function addShape(shape,omit){
+ let [q,desc,...parts]=shape;
+ for(let root=0;root<12;root++){
+ let mask=maskOf([root,...parts.filter(x=>!omit||x!==7).map(x=>x+root)]);
+ if(!masks.has(mask))masks.set(mask,[]);
+ masks.get(mask).push({root,q,desc,omit})
+ }}
+for(let sh of shapes){addShape(sh,false);if(sh.slice(2).includes(7)&&sh.length>=5&&!['6','m6','add9','madd9','7sus2'].includes(sh[0]))addShape(sh,true)}
+const interval=['pryma','sekunda mała','sekunda wielka','tercja mała','tercja wielka','kwarta czysta','tryton','kwinta czysta','seksta mała','seksta wielka','septyma mała','septyma wielka'];
+function identify(a){
+ if(!a.length)return ['—','Zagraj akord'];
+ let bass=pc(a[0]),mask=maskOf(a),unique=new Set(a.map(pc));
+ if(unique.size===1)return [N(bass),a.length===1?'pojedyncza nuta':'oktawy'];
+ if(unique.size===2){let top=[...unique][1];return [N(bass)+' + '+N(top),interval[pc(top-bass)]+(a.at(-1)-a[0]>12?' · w obrębie oktawy':'')]}
+ let matches=(masks.get(mask)||[]).slice().sort((x,y)=>Number(x.omit)-Number(y.omit)||Number(y.root===bass)-Number(x.root===bass));
+ if(!matches.length)return ['—','Brak jednoznacznej nazwy'];
+ let label=x=>N(x.root)+x.q+(x.root===bass?'':'/'+N(bass)),best=matches[0];
+ let alternatives=matches.slice(1).filter(x=>x.omit===best.omit).map(label);
+ return [label(best),best.desc+(best.omit?' · bez kwinty':'')+(best.root!==bass?' · bas '+N(bass):''),alternatives.join(' · ')]
+}
+let chordTimer,priorChord=null,wasRelease=false;const sustained=new Set();
+function renderNotes(){
+ dirty=false;let a=[...(held.size?held:sustained)].sort((a,b)=>a-b),parts=identify(a),last=false;
+ clearTimeout(chordTimer);
+ if(a.length&&!wasRelease&&new Set(a.map(pc)).size>=3&&parts[0]!=='—')priorChord=[parts,a];
+ if(!a.length&&priorChord){[parts,a]=priorChord;last=true;priorChord=null;chordTimer=setTimeout(()=>{if(!held.size&&!sustained.size)updateNotes()},1800)}
+ $('notes').textContent=a.map(nn).join(' ');
+ $('chord').textContent=parts[0];$('quality').textContent=(last?'Ostatni • ':!held.size&&sustained.size?'Pedał • ':'')+parts[1];
+ $('other').textContent=parts[2]?'Także '+parts[2]:'';
+}
+function updateNotes(){if(dirty)return;dirty=true;requestAnimationFrame(renderNotes)}
+function panic(){priorChord=null;clearTimeout(chordTimer);clearTimeout(timer);lock=true;for(let n of [...held])off(n);sustain(false);lock=false;updateNotes()}
+async function connect(){
+ audio();try{
+ if(!navigator.requestMIDIAccess)throw Error('Użyj Chrome lub Edge z Web MIDI.');
+ ports=await navigator.requestMIDIAccess({sysex:false});ports.onstatechange=e=>{if(e.port.type==='input'&&e.port.state==='disconnected')panic();if(e.port.connection!=='pending')refresh()};refresh()
+ }catch(e){$('status').textContent='MIDI: '+e.message+' Sprawdź uprawnienia i zamknij inne programy zajmujące port.'}
+}
+function refresh(){
+ let sel=$('port'),old=sel.value,inputs=[...ports.inputs.values()].filter(i=>i.state==='connected');
+ sel.replaceChildren(...inputs.map(i=>new Option(i.name,i.id)));if(inputs.some(i=>i.id===old))sel.value=old;
+ $('connect').textContent=inputs.length?'● MIDI':'Szukaj MIDI';$('status').textContent=inputs.length?'MIDI gotowe • dynamika i pedał CC64':'Brak wejść MIDI. Podłącz klawiaturę i odśwież.';
+ for(let i of inputs)i.onmidimessage=e=>{if(sel.value!==i.id)return;let [s,n,v]=e.data,c=s&240;if(c===144&&v)on(n,v/127,e.timeStamp);else if(c===128||c===144)off(n);else if(c===176){if(n===64)sustain(v>=64);if(n===123||n===120)panic()}}
+}
+let rollW=0,rollH=0,lastPaint=-1,canvas=$('roll'),cx=canvas.getContext('2d'),keys=[],touches=new Map();
+function resize(){
+ let w=canvas.clientWidth,h=canvas.clientHeight,d=devicePixelRatio;rollW=w;rollH=h;canvas.width=w*d;canvas.height=h*d;cx.setTransform(d,0,0,d,0,0);keys=[];let x=0,u=w/36;
+ for(let n=36;n<=96;n++){let black=[1,3,6,8,10].includes(n%12);keys.push({n,black,x:black?x-u*.31:x,w:black?u*.62:u,h:black?h*.32:h*.51});if(!black)x+=u}
+ keys.sort((a,b)=>a.black-b.black)
+}
+function paint(){
+ let t=performance.now();if(t-lastPaint<15){requestAnimationFrame(paint);return}lastPaint=t;
+ let w=rollW,h=rollH,y=h*.49,goal=(hints&&!finished&&!busy||mode==='jam')?target():[],speed=y/(beat()*4);
+ cx.fillStyle='#0f141f';cx.fillRect(0,0,w,h);
+ for(let i=0;i<5;i++){cx.fillStyle='#283040';cx.fillRect(0,y*i/4,w,1)}
+ let horizon=beat()*4;trail=trail.filter(e=>!e.end||t-e.end<horizon);
+ for(let key of keys){
+ let {n,x,w:b,h:z,black}=key,is=held.has(n)||demo.includes(n),aim=goal.includes(n);
+ if(n%12===0){cx.fillStyle='#343d52';cx.fillRect(x,0,1,y)}
+ if(aim){cx.fillStyle='#89f3bd35';cx.fillRect(x+2,0,b-4,y);cx.fillStyle='#a6e5c4';cx.fillRect(x+2,y-5,b-4,5)}
+ for(let e of trail)if(e.n===n){let top=Math.max(0,y-(t-e.t)*speed),bottom=y-(t-(e.end||t))*speed;cx.fillStyle='#8faaff';cx.fillRect(x+2,top,b-4,Math.max(2,bottom-top))}
+ cx.fillStyle=is?'#9cb6ff':aim?'#a6e5c4':black?'#10131c':'#f2eee5';cx.beginPath();cx.roundRect(x+.6,y,b-1.2,z-1,[0,0,4,4]);cx.fill();
+ if((n%12===0||aim||is)&&b>12){cx.fillStyle='#232b3c';cx.textAlign='center';cx.font='bold 11px system-ui';cx.fillText(n%12===0?nn(n):N(n),x+b/2,y+z-9)}
+ }
+ requestAnimationFrame(paint)
+}
+canvas.onpointerdown=e=>{let key=[...keys].reverse().find(a=>e.offsetX>=a.x&&e.offsetX<a.x+a.w&&e.offsetY>=canvas.clientHeight*.49&&e.offsetY<canvas.clientHeight*.49+a.h);if(!key)return;
+ let n=key.n;canvas.setPointerCapture(e.pointerId);if(latch&&held.has(n))off(n);else{touches.set(e.pointerId,n);on(n)}};
+canvas.onpointerup=canvas.onpointercancel=e=>{if(!latch)off(touches.get(e.pointerId));touches.delete(e.pointerId)};
+let down={},letters='awsedftgyhujkolp';
+window.onkeydown=e=>{if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||$('modal').open||['INPUT','SELECT'].includes(e.target.tagName))return;
+ let c=e.key.toLowerCase(),i=letters.indexOf(c);if(c===' '){e.preventDefault();sustain(true)}
+ if(c==='z'||c==='x'){oct=Math.min(84,Math.max(36,oct+(c==='x'?12:-12)));show()}
+ if(i>=0&&c.length===1){let n=down[e.code]=oct+i;if(latch&&held.has(n))off(n);else on(n)}};
+window.onkeyup=e=>{if(e.key===' ')sustain(false);if(!latch)off(down[e.code]);delete down[e.code]};window.onblur=()=>{panic();down={}};
+const tracks=[];
+function track(t,d,i,repeat=false){let s=lessons[i].seq;if(repeat)s=s.concat(s.at(-1));tracks.push({t,d,seq:s});$('track').add(new Option(t))}
+track('ii–V–I • dur','Na pierwszą miarę trafiaj w tercję. W drugim obiegu dodaj przed nią półton. W trzecim zrób przerwę po każdym motywie.',11,true)
+track('Blues • 12 taktów','Zaśpiewaj krótkie pytanie, powtórz je na IV, odpowiedz w ostatnich czterech taktach. Spróbuj zagrać cały chorus tylko trzema nutami.',26)
+track('iiø–V–i • moll','Zacznij od wspólnej nuty iiø i V7♭9, potem rozwiąż ją półton w dół na kwintę toniki.',33,true)
+track('Dorian • vamp','Graj jeden motyw przez cztery takty. Zmień tylko rytm, potem tylko ostatnią nutę. Zostaw miejsce na oddech.',47,true)
+track('Nocna zmiana','Forma ośmiotaktowa. Nagraj trzy obiegi. Przedstaw temat, przesuń go rytmicznie, wróć do pierwszej frazy. Zostaw ostatni takt pusty.',51)
+let replayNotes=new Map(),takeKey,takeTrack,loop,aux=[],recording=false,take=[],origin,takeBpm,duration=0,bar=0,replaying=false;
+function jam(){mode='jam';queue=[];init()}
+function stop(){
+ clearTimeout(loop);for(let f of replayNotes.values())f();replayNotes.clear();for(let f of tails)f();tails.clear();aux.forEach(clearTimeout);aux=[];demo=[];busy=replaying=false;
+ if(recording){for(let n of held)capture(n,0);duration=performance.now()-origin;recording=false;report()}
+ $('rec').textContent='● Nagraj';$('track').disabled=$('bpm').disabled=false;$('key').disabled=exam()||mode==='daily';$('play').textContent=mode==='jam'?'▶ Graj podkład':'▶ Posłuchaj';
+}
+function tick(high=false){voice(high?93:86,.22,3,.038)}
+function play(rec=false){
+ audio();if(busy){stop();show();return}
+ panic();busy=true;let s=seq(),i=0,t0=performance.now(),b=beat(),isJam=mode==='jam';$('play').textContent='■ Stop';$('track').disabled=$('key').disabled=$('bpm').disabled=true;
+ if(rec){recording=true;takeKey=k;takeTrack=$('track').selectedIndex;take=[];origin=t0;takeBpm=bpm();$('rec').textContent='■ Zakończ';$('report').textContent='Nagrywanie nut MIDI…'}
+ function run(){
+ if(!busy)return;
+ if(isJam){
+ pos=Math.floor(i/4)%s.length;bar=Math.floor(i/4);let r=s[pos],bass=36+k+r.r%12;if(bass>=48)bass-=12;
+ if(i%4===0){show();$('msg').textContent='Obieg '+(1+Math.floor(bar/s.length));target().filter(n=>n>=48).forEach(n=>voice(n<57?n+12:n,.28,2,b*.0026))}
+ if(i%2===0)voice(bass+(i%4?7:0),.7,3,b*.00145);else tick();
+ i++;loop=setTimeout(run,Math.max(0,t0+i*b-performance.now()))
+ }else{
+ if(i>=s.length){stop();show();return}
+ let melodic=lesson().kind==='line',len=melodic?b*(i%2?1/3:2/3):b*1.6;
+ let a=s[i].ns.map(n=>60+n+trans(k));if(!exam())demo=a;
+ a.forEach(n=>voice(n,.72,P.sound,len*.00086));i++;t0+=len;loop=setTimeout(run,Math.max(0,t0-performance.now()))
+ }}
+ run()
+}
+function capture(n,v){take.push({n,v,t:Math.round(performance.now()-origin),hit:target().some(a=>pc(a)===pc(n)),bar})}
+function report(){
+ let a=take.filter(e=>e.v),strong=a.filter(e=>Math.abs(e.t*takeBpm/240000-Math.round(e.t*takeBpm/240000))<.055);
+ $('report').textContent=a.length?Math.ceil(duration*takeBpm/240000)+' taktów • '+a.length+' nut • '+(strong.length?strong.filter(e=>e.hit).length+' z '+strong.length+' wejść blisko „raz” w dźwięki pokazanego układu. ':'')+'Odsłuchaj, czy frazy mają oddech.':'Nie zarejestrowano nut.'
+}
+function replay(){
+ if(busy){stop();return}if(!take.length){$('report').textContent='Najpierw nagraj frazę.';return}
+ k=takeKey;$('track').selectedIndex=takeTrack;$('bpm').value=takeBpm;play();replaying=true;aux.push(setTimeout(stop,duration+100));$('play').textContent='■ Stop';let a=new Map();
+ for(let e of take)aux.push(setTimeout(()=>{if(e.v){a.get(e.n)?.();a.set(e.n,voice(e.n,e.v))}else{a.get(e.n)?.();a.delete(e.n)}demo=[...a.keys()]},e.t));
+ replayNotes=a
+}
+function file(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function midiFile(){
+ if(recording)stop();if(!take.length){$('report').textContent='Najpierw nagraj frazę.';return}
+ let us=Math.round(60000000/takeBpm),a=[0,255,81,3,us>>16,us>>8&255,us&255],prev=0;
+ for(let e of take){let t=Math.round(e.t*480000/us),d=t-prev,bytes=[d&127];while(d>>=7)bytes.unshift(128|(d&127));a.push(...bytes,e.v?144:128,e.n,Math.max(e.v?1:0,Math.round(e.v*127)));prev=t}
+ a.push(0,255,47,0);let n=a.length;file('Blue-Hour.mid',new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,n>>>24,n>>>16&255,n>>>8&255,n&255,...a]),'audio/midi')
+}
+function popup(html){let m=$('modal');m.innerHTML=html+'<br><button class="cta" id="close">Gotowe</button>';btn('close',()=>m.close());m.showModal()}
+btn('settings',()=>{
+ popup('<div class="tag">Twój dziennik</div><h1>'+Object.keys(P.days).length+' dni gry</h1><p>'+Object.keys(P.done).length+' z 52 lekcji • '+Object.keys(P.ex).length+' z 13 egzaminów</p><p>Plan na 20 minut – 5 minut powtórek, 5 minut nowej harmonii, 5 minut transpozycji w kole kwartowym i 5 minut improwizacji. Co tydzień zdejmij ze słuchu dwa takty ulubionego solo.</p><p>Dane zostają w tej przeglądarce. Przenieś postęp na drugi komputer przez plik JSON.</p><button id="backup">Eksportuj</button> <label class="file">Wczytaj<input type=file accept=".json" id="import" hidden></label><p id="err"></p>');
+ btn('backup',()=>file('Blue-Hour.json',JSON.stringify(P),'application/json'));
+ $('import').onchange=async e=>{try{let q=JSON.parse(await e.target.files[0].text());if(!Number.isInteger(q.id)||!lessons[q.id]||!Number.isInteger(q.level)||!levels[q.level]||!q.days||!q.done||!q.ex||![0,1,2].includes(q.sound)||!(q.bpm>=40&&q.bpm<=220))throw Error();if(!confirm('Zastąpić bieżące postępy danymi z pliku?'))return;P=q;$('modal').close();boot()}catch{$('err').textContent='Nieprawidłowy plik postępów.'}}
+});
+btn('about',()=>popup('<div class="tag">Instrukcja</div><h1>Jak ćwiczyć?</h1><p>Pole obok „Wycisz nuty” pokazuje wciśnięte nuty, a po puszczeniu także te trzymane pedałem. C/E oznacza C-dur z E na dole. W akordach symetrycznych kilka nazw bywa równie poprawnych. Przy dwóch dźwiękach widzisz odległość, bez zgadywania pozostałych nut. Grand Piano • Live przygotowuje dźwięki z wyprzedzeniem. Do gry na żywo podłącz słuchawki kablem. „Obsługa MIDI” pokazuje czas od znacznika zdarzenia w przeglądarce do obsługi nuty. Bufor i wyjście to szacunki przeglądarki, nie pomiar od klawisza do ucha. Odsłuch zewnętrzny wyłącza tylko dźwięk wejścia MIDI. Użyj go, gdy słyszysz instrument bezpośrednio lub przez DAW.</p><p>Wybierz wejście MIDI i zezwól na dostęp w Chrome lub Edge. Graj bez pedału między chwytami i zwalniaj wszystkie klawisze. Masz 280 ms na złożenie akordu. Myszka? Włącz „Zbieraj akord”, klikaj kolejne klawisze i wybierz „Sprawdź”.</p><p>A–K to białe klawisze, W E T Y U to czarne. Z/X przesuwa oktawę. Kliknij poza kontrolką przed grą. Klawisze MIDI działają również poza widocznym zakresem. Spacja lub pedał wydłuża dźwięk.</p><p>Egzamin sprawdza poprawność nut i układ głosów. Rytm oraz jakość improwizacji oceń z odsłuchu w jamie. Nagranie zawiera ostatnią partię klawiszy bez pedału i podkładu. Zapisz MIDI przed zamknięciem.</p><p>Grand i filtrowane Soft – <a target="_blank" rel="noopener" href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano, Alexander Holm</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. MP3 z Tone.js ładowane po pierwszym dźwięku. Offline działa synteza. Rhodes to emulacja FM.</p><p>Dalsza nauka • <a href="https://www.thejazzpianosite.com/jazz-piano-lessons/jazz-chord-voicings/three-note-voicings/" target="_blank" rel="noopener">Prowadzenie głosów</a> · <a href="https://www.thejazzpianosite.com/jazz-piano-lessons/jazz-scales/tritone-substitution-scales/" target="_blank" rel="noopener">Tryton</a></p>'));
+circle.forEach(n=>$('key').add(new Option('Tonacja '+N(n),n)));
+$('key').onchange=e=>{k=+e.target.value;init()};
+$('bpm').onchange=()=>{$('bpm').value=P.bpm=bpm();save()};
+$('sound').onchange=e=>{P.sound=e.target.selectedIndex;audio();save();voice(60,.7,P.sound,.55)};
+$('volume').oninput=e=>{audio();master.gain.value=e.target.value/100};
+document.addEventListener('pointerdown',audio,{once:true});
+$('monitor').onchange=()=>{panic();$('external').hidden=!$('monitor').selectedIndex;metrics()};
+$('port').onchange=panic;$('track').onchange=jam;
+btn('connect',connect);btn('profile',choose);btn('learn',()=>start(P.id));btn('jam',jam);btn('daily',daily);
+btn('play',()=>play());btn('next',advance);btn('reset',()=>exam()?test(lesson().g):init());btn('hint',()=>{hints=!hints;show()});
+btn('rec',()=>{if(recording)return stop();stop();play(true)});btn('replay',replay);btn('download',midiFile);
+btn('latch',()=>{panic();latch=!latch;$('latch').classList.toggle('active',latch)});
+btn('check',()=>{judge();panic()});btn('panic',()=>{stop();panic();if(clickTimer)$('metro').click();show()});
+btn('metro',()=>{audio();if(clickTimer){clearTimeout(clickTimer);clickTimer=null}else{pulse=0;function click(){tick(pulse++%4===0);clickTimer=setTimeout(click,beat())}click()}$('metro').classList.toggle('active',!!clickTimer)});
+$('modal').oncancel=e=>{if(P.level<0)e.preventDefault()};
+function boot(){$('sound').selectedIndex=P.sound;$('bpm').value=P.bpm;start(P.id);if(P.level<0)choose()}
+window.onresize=resize;boot();resize();if(typeof ResizeObserver!=='undefined')new ResizeObserver(resize).observe(canvas);paint();
+</script></html>

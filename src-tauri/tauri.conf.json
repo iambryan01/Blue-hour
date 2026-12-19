@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Blue Hour",
+  "version": "2.0.0",
+  "identifier": "pl.bluehour.pianostudio",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Blue Hour – Piano Studio",
+        "width": 1366,
+        "height": 768,
+        "minWidth": 1200,
+        "minHeight": 660,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "app", "dmg"],
+    "publisher": "Blue Hour",
+    "category": "Music",
+    "copyright": "Blue Hour 2026. Sample: Salamander Grand Piano V3 – Alexander Holm, CC BY 3.0.",
+    "shortDescription": "Nauka jazzowej harmonii i improwizacji na pianinie",
+    "longDescription": "Blue Hour – Piano Studio: polskojęzyczny kurs jazzowej harmonii i improwizacji z natywnym silnikiem audio i MIDI o niskiej latencji.",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": {
+      "../assets/samples/grand/": "samples/grand/",
+      "../LICENSES.md": "LICENSES.md"
+    },
+    "licenseFile": "../LICENSES.md",
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "dmg": { "windowSize": { "width": 600, "height": 380 } }
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": {
+        "languages": ["Polish"],
+        "displayLanguageSelector": false,
+        "installMode": "currentUser"
+      }
+    }
+  }
+}
