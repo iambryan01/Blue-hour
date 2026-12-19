@@ -135,7 +135,7 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
 
   release:
-    name: Szkic wydania (tylko przy tagu)
+    name: Wydanie (tylko przy tagu)
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, macos]
     runs-on: ubuntu-latest
@@ -144,5 +144,6 @@ jobs:
         with: { path: out }
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          draft: false
+          name: Blue Hour 2.0.0
           files: out/**/*
