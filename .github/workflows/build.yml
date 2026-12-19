@@ -114,13 +114,16 @@ jobs:
           security import cert.p12 -k build.keychain -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k ci build.keychain
       - name: Budowanie (Core Audio + CoreMIDI)
-        run: npx tauri build --target ${{ matrix.target }} --bundles app,dmg
         env:
-          # Bez sekretów: aplikacja niepodpisana (ad-hoc), bez notaryzacji.
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGN_ID: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          A_ID: ${{ secrets.APPLE_ID }}
+          A_PW: ${{ secrets.APPLE_APP_PASSWORD }}
+          A_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          # Bez certyfikatu: podpis ad-hoc ("-"), bez notaryzacji. Z sekretami: Developer ID + notaryzacja.
+          if [ -n "$SIGN_ID" ]; then export APPLE_SIGNING_IDENTITY="$SIGN_ID"; else export APPLE_SIGNING_IDENTITY="-"; fi
+          if [ -n "$A_ID" ] && [ -n "$A_PW" ] && [ -n "$A_TEAM" ]; then export APPLE_ID="$A_ID" APPLE_PASSWORD="$A_PW" APPLE_TEAM_ID="$A_TEAM"; fi
+          npx tauri build --target ${{ matrix.target }} --bundles app,dmg
       - name: Autotest silnika na runnerze
         continue-on-error: true
         run: |
