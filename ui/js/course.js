@@ -42,7 +42,14 @@ export const isDone = (P, id) => !!P.lessons[K(id)]?.done;
 export const passed = (P, g) => !!P.exams[GK(g)]?.passed;
 export const examState = (P, g) => P.exams[GK(g)];
 export const levelOf = P => LEVELS[P.profile.level] || LEVELS[1];
-export const groupOpen = (P, g) => g <= levelOf(P).startIdx || passed(P, g - 1) || (P.open || []).includes(GK(g)) || GROUPS[g].ids.some(i => isDone(P, i));
+// otwarte są wszystkie moduły do najdalszego „dostępnego”: z poziomu startowego, po zdanym egzaminie,
+// albo z zaliczonymi lekcjami (np. przeniesionymi z poprzedniej wersji). Nie ma dziur w środku listy.
+export function frontier(P) {
+  let f = levelOf(P).startIdx;
+  for (let g = 0; g < GROUPS.length; g++) if ((g > 0 && passed(P, g - 1)) || (P.open || []).includes(GK(g)) || GROUPS[g].ids.some(i => isDone(P, i))) f = Math.max(f, g);
+  return f;
+}
+export const groupOpen = (P, g) => g <= frontier(P);
 export const groupReady = (P, g) => GROUPS[g].ids.every(i => isDone(P, i));
 export const curId = P => idOf(P.current) ?? 0;
 export function setCur(P, id) { if (P.current !== K(id)) { P.current = K(id); P.currentAt = Date.now(); } }

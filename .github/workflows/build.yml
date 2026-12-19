@@ -149,8 +149,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: false
-          name: Blue Hour 2.2.0
-          tag_name: v2.2.0
+          name: Blue Hour 2.2.1
+          tag_name: v2.2.1
           make_latest: true
           overwrite_files: true
           files: |

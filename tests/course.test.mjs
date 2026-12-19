@@ -317,3 +317,11 @@ test('demo lekcji nie zawiera nut użytkownika i ma prawidłowy czas', () => {
   const sw = demoPattern([[60], [62], [64], [65]], { melodic: true, swing: 2 / 3 });
   assert.deepEqual(sw.frameBeats.map(x => +x.toFixed(3)), [0, 0.667, 1, 1.667]);
 });
+
+test('moduły bez dziur: lekcja zaliczona w dalszym module otwiera też wszystkie wcześniejsze', () => {
+  const P = C.emptyProgress(); P.profile.level = 1;
+  const g7 = LESSONS[lessonId('sv-maj7-7')].g;
+  C.completeLesson(P, lessonId('sv-maj7-7'));
+  for (let g = 0; g <= g7; g++) assert.ok(C.groupOpen(P, g), `moduł ${g + 1}`);
+  assert.ok(!C.groupOpen(P, g7 + 1));
+});
