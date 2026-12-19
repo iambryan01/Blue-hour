@@ -1,19 +1,27 @@
 // Postęp, migracja z Blue Hour 1.3, powtórki (1/3/7/14/30 dni), biegłość per tonacja
 // i technika, egzaminy, sesja dnia.
-import { LESSONS, GROUPS, LEVELS } from './lessons.js';
+import { LESSONS, GROUPS, LEVELS, BY_KEY, GROUP_BY_KEY, LEGACY_LESSON } from './lessons.js';
 import { CIRCLE } from './theory.js';
 
-export const SCHEMA = 2;
+export const SCHEMA = 3;
+// klucze: postęp lekcji i egzaminów zapisujemy po trwałych kluczach, nie po pozycji w programie
+export const K = id => LESSONS[id].key;
+export const GK = g => GROUPS[g].key;
+export const idOf = key => BY_KEY.get(key)?.id;
 export const DAY = 86400000;
 export const INTERVALS = [1, 3, 7, 14, 30];
 
 export function emptyProgress() {
   return {
-    schema: SCHEMA, app: 'Blue Hour 2.0',
+    schema: SCHEMA, app: 'Blue Hour 2.2',
     profile: { level: -1, theory: 1, tempo: 1, tech: 1, chosen: false },
-    current: 0,
-    lessons: {}, // id → LessonState
-    exams: {}, // g → { passed, attempts, last, failed: [lessonId…] }
+    current: LESSONS[0].key, // klucz bieżącej lekcji
+    pos: null, // miejsce w lekcji: { key, stage, phase, step, k, at } – do „Kontynuuj naukę” i synchronizacji
+    open: [], // klucze modułów otwartych poza zwykłą kolejnością (np. po migracji)
+    lessons: {}, // klucz lekcji → LessonState
+    exams: {}, // klucz modułu → { passed, attempts, last, failed: [klucz lekcji…] }
+    stats: { attempts: 0, ok: 0, errors: 0, ms: 0, sessions: [] },
+    favorites: {}, savedTerms: {}, notes: {}, prefs: null, currentAt: 0, owner: null, updatedAt: 0,
     techniques: {}, // tag → { ok, err }
     days: {}, // 'RRRR-MM-DD' → minuty
     sound: 0, bpm: 72, jams: 0,
@@ -25,19 +33,23 @@ export function emptyProgress() {
 }
 
 export function lessonState(P, id) {
-  if (!P.lessons[id]) P.lessons[id] = { done: false, n: 0, due: 0, phases: {}, keys: {}, errors: 0, clean: 0, last: 0 };
-  return P.lessons[id];
+  const k = K(id);
+  if (!P.lessons[k]) P.lessons[k] = { done: false, n: 0, due: 0, phases: {}, keys: {}, errors: 0, clean: 0, last: 0 };
+  return P.lessons[k];
 }
-
-export const isDone = (P, id) => !!P.lessons[id]?.done;
-export const passed = (P, g) => !!P.exams[g]?.passed;
+export const st = (P, id) => P.lessons[K(id)];
+export const isDone = (P, id) => !!P.lessons[K(id)]?.done;
+export const passed = (P, g) => !!P.exams[GK(g)]?.passed;
+export const examState = (P, g) => P.exams[GK(g)];
 export const levelOf = P => LEVELS[P.profile.level] || LEVELS[1];
-export const groupOpen = (P, g) => g <= levelOf(P).start || passed(P, g - 1);
+export const groupOpen = (P, g) => g <= levelOf(P).startIdx || passed(P, g - 1) || (P.open || []).includes(GK(g)) || GROUPS[g].ids.some(i => isDone(P, i));
 export const groupReady = (P, g) => GROUPS[g].ids.every(i => isDone(P, i));
+export const curId = P => idOf(P.current) ?? 0;
+export function setCur(P, id) { if (P.current !== K(id)) { P.current = K(id); P.currentAt = Date.now(); } }
 
 // biegłość: opanowane, gdy zaliczone bez podpowiedzi w ≥3 tonacjach i w ≥2 różnych dniach
 export function mastery(P, id) {
-  const s = P.lessons[id];
+  const s = P.lessons[K(id)];
   if (!s) return { level: 0, label: 'nowa' };
   const keys = Object.values(s.keys || {});
   const cleanKeys = keys.filter(k => k.clean > 0).length;
@@ -75,6 +87,8 @@ export function recordAttempt(P, id, { phase, key, ok, errors = 0, hints = false
   s.errors += errors;
   s.last = now;
   if (ok) s.phases[phase] = (s.phases[phase] || 0) + 1;
+  P.stats ||= { attempts: 0, ok: 0, errors: 0, ms: 0, sessions: [] };
+  P.stats.attempts++; if (ok) P.stats.ok++; P.stats.errors += errors;
   for (const tag of LESSONS[id].tags) {
     const t = (P.techniques[tag] ||= { ok: 0, err: 0, clean: 0 });
     if (ok) t.ok++;
@@ -103,12 +117,12 @@ export function scheduleReview(P, id, { clean, now = Date.now() }) {
 }
 
 export const due = (P, now = Date.now()) =>
-  LESSONS.filter(l => isDone(P, l.id) && (P.lessons[l.id].due || 0) <= now)
-    .sort((a, b) => (P.lessons[a.id].due - P.lessons[b.id].due) || (P.lessons[b.id].errors - P.lessons[a.id].errors));
+  LESSONS.filter(l => isDone(P, l.id) && (P.lessons[l.key].due || 0) <= now)
+    .sort((a, b) => (P.lessons[a.key].due - P.lessons[b.key].due) || (P.lessons[b.key].errors - P.lessons[a.key].errors));
 
 // najsłabsza tonacja danej lekcji (do ćwiczenia transpozycji)
 export function weakKey(P, id, exclude = 0) {
-  const s = P.lessons[id];
+  const s = P.lessons[K(id)];
   let best = null;
   for (const k of CIRCLE) {
     if (k === exclude) continue;
@@ -161,7 +175,7 @@ export function comeback(P, now = Date.now()) {
 // ───────────── egzamin ─────────────
 export function makeExam(P, g, rnd = Math.random) {
   const lv = levelOf(P);
-  const ids = GROUPS[g].ids;
+  const ids = GROUPS[g].ids.filter(i => LESSONS[i].task === 'play' && LESSONS[i].seq.length);
   const tasks = [];
   for (let round = 0; round < lv.examRounds; round++) {
     const order = ids.slice();
@@ -172,11 +186,11 @@ export function makeExam(P, g, rnd = Math.random) {
 }
 
 export function finishExam(P, ex, now = Date.now()) {
-  const e = (P.exams[ex.g] ||= { passed: false, attempts: 0, last: 0, failed: [] });
+  const e = (P.exams[GK(ex.g)] ||= { passed: false, attempts: 0, last: 0, failed: [] });
   e.attempts++;
   e.last = now;
   const ok = ex.errors <= ex.maxErrors;
-  e.failed = [...new Set(ex.failed)];
+  e.failed = [...new Set(ex.failed.map(K))];
   if (ok) e.passed = true;
   return ok;
 }
@@ -196,9 +210,7 @@ export function importProgress(text) {
     const d = raw.data;
     if (!isObj(d) || !isObj(d.lessons) || !isObj(d.exams) || !isObj(d.profile)) throw new Error('Plik Blue Hour 2 jest niekompletny.');
     if (raw.schema > SCHEMA) throw new Error('Plik pochodzi z nowszej wersji aplikacji.');
-    const P = Object.assign(emptyProgress(), d);
-    for (const id of Object.keys(P.lessons)) if (!LESSONS[+id]) delete P.lessons[id];
-    return { P, source: '2.x' };
+    return { P: upgrade(d), source: '2.x' };
   }
   return { P: migrate13(raw), source: '1.3' };
 }
@@ -207,12 +219,42 @@ export function importProgress(text) {
 export function loadStored(text) {
   let raw;
   try { raw = JSON.parse(text); } catch { throw new Error('Uszkodzony plik postępu.'); }
-  if (isObj(raw) && raw.schema >= 2 && isObj(raw.lessons) && isObj(raw.profile)) {
-    const P = Object.assign(emptyProgress(), raw);
-    for (const id of Object.keys(P.lessons)) if (!LESSONS[+id]) delete P.lessons[id];
-    return P;
-  }
+  if (isObj(raw) && raw.schema >= 2 && isObj(raw.lessons) && isObj(raw.profile)) return upgrade(raw);
   return importProgress(text).P;
+}
+
+// stare moduły (2.0–2.1, 13 × 4 lekcje): które lekcje do nich należały
+const OLD_GROUP_LESSONS = g => [0, 1, 2, 3].map(i => g * 4 + i);
+
+/** Schemat 2 (klucze liczbowe 0–51) → schemat 3 (trwałe klucze). Schemat 3 tylko uzupełnia brakujące pola. */
+export function upgrade(raw) {
+  const P = Object.assign(emptyProgress(), raw);
+  P.stats = Object.assign(emptyProgress().stats, raw.stats || {});
+  if ((raw.schema || 2) < 3) {
+    const lessons = {};
+    for (const [k, v] of Object.entries(raw.lessons || {})) { const key = LEGACY_LESSON.get(+k); if (key && isObj(v)) lessons[key] = v; }
+    P.lessons = lessons;
+    const open = new Set();
+    const exams = {};
+    for (const [g, e] of Object.entries(raw.exams || {})) {
+      if (!e?.passed) continue;
+      // zdany stary egzamin otwiera nowe moduły, w których leżą jego lekcje – i moduły za nimi
+      for (const old of OLD_GROUP_LESSONS(+g)) { const L = BY_KEY.get(LEGACY_LESSON.get(old)); if (L) open.add(GROUPS[L.g].key); }
+      exams['legacy-' + g] = e;
+    }
+    // każda zaliczona stara lekcja otwiera swój nowy moduł
+    for (const key of Object.keys(lessons)) if (lessons[key].done) open.add(GROUPS[BY_KEY.get(key).g].key);
+    P.open = [...open];
+    P.exams = exams;
+    P.current = LEGACY_LESSON.get(+raw.current) || LESSONS[0].key;
+    P.migratedFrom = { schema: raw.schema || 2, at: new Date().toISOString() };
+    P.schema = SCHEMA;
+    P.app = 'Blue Hour 2.2';
+  } else {
+    for (const k of Object.keys(P.lessons)) if (!BY_KEY.has(k)) { (P.orphans ||= {})[k] = P.lessons[k]; delete P.lessons[k]; }
+    if (!BY_KEY.has(P.current)) P.current = LESSONS[0].key;
+  }
+  return P;
 }
 
 /** Eksport z Blue Hour 1.3 (localStorage.blueHour1): level, id, done, ex, days, sound, bpm, jams. */
@@ -220,7 +262,7 @@ export function migrate13(q) {
   if (!isObj(q)) throw new Error('Nieznany format pliku.');
   const bad = [];
   if (!Number.isInteger(q.level) || q.level < -1 || q.level > 3) bad.push('level');
-  if (!Number.isInteger(q.id) || !LESSONS[q.id]) bad.push('id');
+  if (!Number.isInteger(q.id) || q.id < 0 || q.id > 51) bad.push('id');
   if (!isObj(q.done)) bad.push('done');
   if (!isObj(q.ex)) bad.push('ex');
   if (!isObj(q.days)) bad.push('days');
@@ -230,14 +272,17 @@ export function migrate13(q) {
   const P = emptyProgress();
   P.profile.level = q.level;
   P.profile.chosen = q.level >= 0;
-  P.current = q.id;
+  P.current = LEGACY_LESSON.get(q.id) || LESSONS[0].key;
+  const open = new Set();
   for (const [k, v] of Object.entries(q.done)) {
-    const id = +k;
-    if (!LESSONS[id] || !isObj(v)) continue;
+    const key = LEGACY_LESSON.get(+k);
+    if (!key || !isObj(v)) continue;
     // 1.3 nie zapisywało tonacji ani faz – nie zgadujemy historii per tonacja
-    P.lessons[id] = { done: true, n: Math.max(1, Math.min(5, v.n | 0)), due: Number(v.due) || Date.now(), phases: { legacy: 1 }, keys: {}, errors: 0, clean: 0, last: 0 };
+    P.lessons[key] = { done: true, n: Math.max(1, Math.min(5, v.n | 0)), due: Number(v.due) || Date.now(), phases: { legacy: 1 }, keys: {}, errors: 0, clean: 0, last: 0 };
+    open.add(GROUPS[BY_KEY.get(key).g].key);
   }
-  for (const [k, v] of Object.entries(q.ex)) if (v && GROUPS[+k]) P.exams[+k] = { passed: true, attempts: 1, last: 0, failed: [] };
+  for (const [k, v] of Object.entries(q.ex)) if (v && +k >= 0 && +k < 13) { P.exams['legacy-' + k] = { passed: true, attempts: 1, last: 0, failed: [] }; for (const old of OLD_GROUP_LESSONS(+k)) { const L = BY_KEY.get(LEGACY_LESSON.get(old)); if (L) open.add(GROUPS[L.g].key); } }
+  P.open = [...open];
   for (const d of Object.keys(q.days)) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) P.days[d] = 0;
   P.sound = q.sound ?? 0;
   P.bpm = q.bpm ?? 72;

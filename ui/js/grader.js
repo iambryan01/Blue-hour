@@ -19,7 +19,7 @@ export function speller(rootPc, q, keyPc = 0) {
 }
 
 const listPl = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' i ' + a.at(-1);
-const klaw = d => (Math.abs(d) === 1 ? 'o klawisz' : Math.abs(d) === 2 ? 'o dwa klawisze' : `o ${Math.abs(d)} klawisze`) + (d > 0 ? ' w prawo' : ' w lewo');
+const klaw = d => { const n = Math.abs(d); return (n === 1 ? 'o klawisz' : n === 2 ? 'o dwa klawisze' : n === 3 ? 'o trzy klawisze' : n === 4 ? 'o cztery klawisze' : `o ${n} klawiszy`) + (d > 0 ? ' w prawo' : ' w lewo'); };
 
 /**
  * @param {number[]} played – wciśnięte klawisze (MIDI)

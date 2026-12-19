@@ -5,6 +5,9 @@
 - IBM Plex Mono – SIL Open Font License 1.1
 Teksty licencji: `ui/fonts/OFL-*.txt`.
 
+## Biblioteki interfejsu
+- supabase-js 2.120 (`ui/vendor/supabase.js`) – MIT, © Supabase. Tekst licencji: `ui/vendor/supabase-LICENSE.txt`.
+
 ## Kierunek wizualny
 Przeprojektowanie interfejsu wykonano według metody „unslop” autorstwa Damira Sokolovsky’ego (@heydamir), licencja CC BY 4.0.
 Ikony interfejsu narysowane w stylu lucide (ISC).

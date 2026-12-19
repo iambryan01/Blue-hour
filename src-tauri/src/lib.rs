@@ -1,4 +1,4 @@
-//! Blue Hour 2.0 – warstwa aplikacji (Tauri): komendy dla interfejsu, zapis postępu,
+//! Blue Hour 2.2 – warstwa aplikacji (Tauri): komendy dla interfejsu, zapis postępu,
 //! start urządzeń z zapisanych ustawień. Dźwięk i MIDI obsługuje `bluehour-engine`.
 use bluehour_engine::audio::{self, AudioConfig, AudioStatus, BackendInfo, DeviceInfo};
 use bluehour_engine::midi::MidiStatus;
@@ -231,6 +231,57 @@ struct StartSettings {
     gains: Option<std::collections::HashMap<String, f32>>,
 }
 
+// ───────── logowanie Google: przeglądarka systemowa + jednorazowy odbiór kodu na 127.0.0.1 ─────────
+// Supabase (PKCE) przekierowuje na http://127.0.0.1:<port>/callback?code=…; kod trafia do interfejsu
+// zdarzeniem „bh-oauth”. Wymiana kodu na sesję odbywa się w interfejsie (supabase-js), bez sekretów w aplikacji.
+#[tauri::command]
+fn oauth_listen(app: AppHandle) -> Result<u16, String> {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    let mut listener = None;
+    for port in [53682u16, 53683, 53684, 53685] {
+        if let Ok(l) = TcpListener::bind(("127.0.0.1", port)) { listener = Some((l, port)); break; }
+    }
+    let (l, port) = listener.ok_or("Nie udało się otworzyć portu logowania (53682–53685)")?;
+    std::thread::spawn(move || {
+        let _ = l.set_nonblocking(false);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
+        for stream in l.incoming() {
+            if std::time::Instant::now() > deadline { break; }
+            let Ok(mut st) = stream else { continue };
+            let _ = st.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+            let mut buf = [0u8; 8192];
+            let n = st.read(&mut buf).unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let line = req.lines().next().unwrap_or("").to_string();
+            let path = line.split_whitespace().nth(1).unwrap_or("").to_string();
+            if !path.starts_with("/callback") {
+                let _ = st.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+                continue;
+            }
+            let body = "<!doctype html><meta charset=utf-8><title>Blue Hour</title><body style=\"font:16px system-ui;background:#0b0d14;color:#eef0f5;display:grid;place-items:center;height:90vh\"><p>Logowanie zakończone. Możesz zamknąć tę kartę i wrócić do Blue Hour.</p>";
+            let resp = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body);
+            let _ = st.write_all(resp.as_bytes());
+            let query = path.split_once('?').map(|x| x.1.to_string()).unwrap_or_default();
+            let _ = app.emit("bh-oauth", serde_json::json!({ "query": query }));
+            break;
+        }
+    });
+    Ok(port)
+}
+
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://127.0.0.1")) { return Err("Niedozwolony adres".into()); }
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(target_os = "windows")]
+    let r = std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", &url]).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 fn find_samples(app: &AppHandle) -> Option<PathBuf> {
     let mut c = vec![];
     if let Ok(r) = app.path().resource_dir() {
@@ -303,7 +354,7 @@ pub fn run() {
             engine_ready, note_on, note_off, sustain, panic, set_instrument, set_gain, set_monitor_external,
             play_pattern, stop_seq, set_tempo, set_swing, set_mute, set_looping, transport, now_ms,
             audio_backends, audio_devices, start_audio, audio_status, midi_status, select_midi, set_midi_channel,
-            load_state, save_state, backup_state, save_file, app_info
+            load_state, save_state, backup_state, save_file, app_info, oauth_listen, open_url
         ])
         .on_window_event(|w, ev| {
             if let tauri::WindowEvent::CloseRequested { .. } = ev {

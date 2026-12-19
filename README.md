@@ -1,8 +1,11 @@
-# Blue Hour – Piano Studio 2.0
+# Blue Hour – Piano Studio 2.2
 
 Polskojęzyczna aplikacja desktopowa (Windows 10/11 x64, macOS 11+ Apple Silicon/Intel) do nauki jazzowej
-harmonii i improwizacji na pianinie: 52 lekcje w 13 modułach (każda: teoria, przykład, ćwiczenie, sprawdzian), interaktywny słownik 162 pojęć, egzaminy, sesja dnia z powtórkami, jam session
-z zespołem, nagrywanie i eksport MIDI. Następca prototypu przeglądarkowego Blue Hour 1.3 (`legacy/`).
+harmonii i improwizacji na pianinie – od zera (nazwy klawiszy) do komponowania: 154 lekcje w 15 modułach
+(teoria krok po kroku, przykład, ćwiczenie, sprawdzian; lekcje słuchowe, decyzje harmoniczne „Dokąd dalej?”,
+transformacje progresji, projekty twórcze), interaktywny słownik 162 pojęć, egzaminy, sesja dnia z powtórkami,
+jam session z zespołem (swing, bossa, ballada, funk, gospel), nagrywanie i eksport MIDI, konta z synchronizacją
+postępu (Supabase, opcjonalnie – docs/KONTA.md). Program i pokrycie zagadnień: docs/PROGRAM.md. Następca prototypu przeglądarkowego Blue Hour 1.3 (`legacy/`).
 
 ## Architektura (i dlaczego)
 ```
@@ -20,7 +23,8 @@ klawiatura MIDI ──► midir (CoreMIDI / WinMM) ──► pierścień rtrb �
 - **Interfejs webowy w Tauri 2** (`ui/`, `src-tauri/`): systemowy WebView (WebView2 / WKWebView), mały instalator,
   zachowane polskie treści z 1.3. Interfejs wyłącznie wyświetla i ocenia – nie generuje dźwięku.
 - **Teoria, kurs, ocena** w czystych modułach JS (`ui/js/theory.js`, `chords.js`, `grader.js`, `course.js`,
-  `lessons.js`, `music.js`, słownik `glossary.js` + rozpoznawanie pojęć `terms.js`) – testowane w Node bez przeglądarki.
+  `lessons.js` + program w `course/m*.js`, `kinds.js` – lekcje otwarte, `music.js`, słownik `glossary.js` + `terms.js`,
+  synchronizacja `sync.js` + łączenie wersji `merge.js`) – testowane w Node bez przeglądarki.
 
 ## Struktura
 | Katalog | Zawartość |

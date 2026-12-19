@@ -1,4 +1,4 @@
-# Blue Hour – raport z realizacji (2.0 i 2.1)
+# Blue Hour – raport z realizacji (2.0, 2.1 i 2.2)
 
 Data: 19.12.2026. Środowisko budowania: Linux x86_64 (2 rdzenie, bez karty dźwiękowej, bez klawiatury MIDI, bez macOS i Windows).
 
@@ -126,3 +126,102 @@ Zrzuty ekranu przeglądałem po każdej rundzie poprawek (m.in. teoria, okno def
 - Teksty teorii dla 51 lekcji poza wzorcową są zbudowane z tych samych opisów co w 2.0 (plus nowe „Nauczysz się” i „Na co zwrócić uwagę”) – mają wszystkie elementy etapów, ale nie są rozpisane krok po kroku tak szczegółowo jak „Maj7 kontra 7”.
 - Rozpoznawanie pojęć opiera się na regułach odmiany, a nie na pełnym słowniku fleksyjnym – rzadkie formy mogą nie zostać podlinkowane (nie powoduje to błędnych linków, sprawdzone testami na typowych formach).
 - Słownik ma 162 hasła z listy kategorii z polecenia i wszystkich pojęć użytych w kursie; nie jest encyklopedią jazzu.
+
+---
+
+# Wersja 2.2 – audyt programu, nowy kurs, konta i synchronizacja
+
+Data: 19.12.2026. Pełna struktura programu i tabela pokrycia wszystkich wymaganych zagadnień: **docs/PROGRAM.md** (generowany z kodu: `node scripts/program-doc.mjs`). Konfiguracja kont: **docs/KONTA.md**.
+
+## 1. Ocena poprzedniej wersji (2.1): 4/10
+
+Mocne strony: dobry silnik, rzetelne rozpoznawanie akordów, sensowne ćwiczenia od septym w górę (ii–V–I, prowadzenie głosów, rootless, reharmonizacja), czterostopniowa struktura lekcji.
+Słabości dydaktyczne, które przesądziły o ocenie:
+- Kurs zaczynał się od „znajdź C i oktawę”, a już w 4. lekcji wymagał gamy od dowolnego dźwięku. Brakowało nazw dźwięków, znaków chromatycznych, palcowania, lewej ręki, pulsu, zapisu nutowego – osoba „od zera” nie miała szans.
+- Większość lekcji to 1–3 zdania opisu i ciąg akordów do zagrania. Teoria była skrótem dla kogoś, kto już ją zna („obniż kwintę”, „dominanta wtrącona”) – bez wcześniejszego wyjaśnienia pojęć.
+- Interwały: tylko półton, cały ton i tercje. Brak kwarty, kwinty, trytonu, seksty, interwałów złożonych.
+- Harmonia funkcyjna: jedna lekcja (I–IV–V–I). Brak kadencji, cyfr rzymskich, harmonizacji gamy, dobierania akordów do melodii, harmonii molowej, rytmu harmonicznego.
+- Nie było nauki podejmowania decyzji harmonicznych ani transformacji progresji – kurs uczył sekwencji symboli na pamięć.
+- Kształcenie słuchu tylko jako dodatek (rozpoznanie akordu po sprawdzianie), bez interwałów, funkcji, progresji, dyktanda.
+- Brak stylów (poza swingiem i bluesem), komponowania, produkcji, projektów twórczych.
+- Rytm: dwie lekcje z opcjonalnym pomiarem czasu.
+
+## 2. Największe wykryte braki (wszystkie uzupełnione)
+
+Absolutne podstawy (moduł 1), interwały ponad tercję, budowa i harmonizacja gamy, funkcje i kadencje, decyzje harmoniczne („Dokąd dalej?”), transformacje progresji, kształcenie słuchu od pierwszej lekcji, rytm z obowiązkowym pomiarem, style z podkładem w danym stylu, gra dwiema rękami (walking bass, chord melody, intro/zakończenia), komponowanie i produkcja, projekty twórcze z mierzalnymi kryteriami.
+
+## 3–5. Liczby
+
+| | Przed (2.1) | Po (2.2) |
+|---|---|---|
+| Moduły | 13 | 15 |
+| Lekcje | 52 | **154** |
+| Nowe lekcje | – | **102** |
+| Gruntownie przebudowane | – | **52** (każda dawna lekcja dostała teorię krok po kroku, „co musisz umieć”, nowe miejsce w programie; ćwiczenia zostały) |
+| Lekcje słuchowe | 0 | 13 |
+| „Dokąd dalej?” (decyzje, wiele poprawnych odpowiedzi) | 0 | 13 |
+| Transformacje progresji (poziomy) | 0 | 3 (7, 6 i 5 poziomów; C-dur jazz, F-dur neo-soul, a-moll filmowo) |
+| Projekty twórcze | 0 | 10 + projekt końcowy |
+| Ćwiczenia z obowiązkowym pomiarem rytmu | 0 | 10 |
+
+## 6–7. Struktura i pokrycie
+
+15 modułów (kolejność wynika z zależności): 1. Pierwsze kroki przy pianinie · 2. Interwały · 3. Gamy i tonacje · 4. Akordy od podstaw · 5. Rytm i groove · 6. Harmonia: dlaczego akordy do siebie pasują · 7. Akordy septymowe · 8. Progresje jazzowe i decyzje harmoniczne · 9. Skale jazzowe i improwizacja · 10. Jazz i style · 11. Rozszerzenia i alteracje · 12. Voicingi i prowadzenie głosów · 13. Gra dwiema rękami · 14. Reharmonizacja · 15. Komponowanie.
+Kształcenie słuchu nie jest osobnym modułem – lekcje słuchowe są w modułach 1, 2, 3, 4, 6, 7, 8, 9, 10 i 11, od pierwszego tygodnia nauki.
+
+Pokrycie (własna klasyfikacja, licznik w PROGRAM.md): **364 wymagane zagadnienia: 347 kompletnych, 17 częściowych, 0 brakujących**. Częściowe to m.in. tryby frygijski, lokrycki i pozostałe tryby moll melodycznej (opisane, bez osobnego ćwiczenia), granie za/przed bitem (opisane, aplikacja nie mierzy celowego przesunięcia), polirytmia (opis 3:2, ćwiczenie tylko 5/4), outside playing, akompaniowanie wokaliście (aplikacja nie słyszy głosu).
+
+Nowe rodzaje lekcji (w kodzie: `ui/js/kinds.js`, `ui/js/course/*.js`):
+- **Teoria krok po kroku** – każdy krok to zdanie lub dwa + „Zobacz na pianinie” + „Posłuchaj”, w stylu z polecenia (lekcja „Napięcie i rozwiązanie: G7 → C” to dosłownie przykład z polecenia). W pierwszych lekcjach także pięciolinia.
+- **Słuch** – quiz bez podświetlania klawiszy, od losowej wysokości; po błędzie można posłuchać obu odpowiedzi.
+- **Dokąd dalej?** – punkt wyjścia, kilka dróg z wyjaśnieniem (wspólne dźwięki, ruch głosów, napięcie, dokąd dalej), potem cele z wieloma poprawnymi odpowiedziami: grasz własny akord, aplikacja go rozpoznaje i opisuje skutki wyboru. Na końcu „wolna droga” – dowolny ciąg akordów z analizą każdego kroku.
+- **Transformacja** – poziomy z odsłuchem „poprzednia / ta / porównaj”, zaznaczonymi zmianami i powodem; sprawdzian to zastosowanie tych samych technik do innej progresji bez gotowych symboli. Ostatni poziom w transformacji neo-soulowej to celowe uproszczenie („więcej nie znaczy lepiej”).
+- **Projekt** – grasz własne akordy, aplikacja zapisuje je z cyframi rzymskimi, pozwala odsłuchać i cofać, sprawdza tylko mierzalne kryteria (np. dźwięk melodii w akordzie, V → I, dominanta wtrącona, ruch głosów ≤ 2 półtony). Przykładowe rozwiązania pokazują się dopiero po zaliczeniu. Aplikacja nie ocenia piękna.
+- **Rytm z pomiarem** – runda z pamięci i sprawdzian zaliczają się tylko po trafieniu w czas (±75 ms) i w dźwięki.
+- **Dyktando** – akord/fraza ze słuchu, bez nazwy i bez podświetleń.
+- **Style z zespołem** – nowe podkłady: bossa nova, ballada, funk, gospel (obok swingu i straight).
+
+## 8. Projekty muzyczne
+
+1. Twoja pierwsza progresja (moduł 6) · 2. Dobieranie akordów do melodii (6) · 3. ii–V–I w trzech tonacjach (8) · 4. Transformacje pop → jazz / neo-soul (14) · 5. Progresja rootless z płynnym prowadzeniem (12) · 6. Własna harmonia neo-soulowa (15) · 7. Trzy reharmonizacje jednej melodii (14) · 8. Solo nad bluesem z nagraniem i analizą (9) · 9. Akompaniament obiema rękami (13) · 10. Kontrast zwrotka–refren, harmonia od basu (15) · **Projekt końcowy**: własny fragment utworu ≥ 8 akordów (dojście do toniki, septymy, rozszerzenia, technika reharmonizacji, płynne głosy) + wersja alternatywna + nagranie i trzy zapisane decyzje.
+
+## 9. Szacowany czas
+
+Same lekcje (teoria, przykład, ćwiczenie, sprawdzian): ok. 22 godzin. Z powtórkami rozłożonymi w czasie, egzaminami modułów, projektami i grą w kilku tonacjach realnie ok. 3 razy więcej. Przy 20–30 minutach dziennie: **ok. 5–7 miesięcy** do ukończenia kursu, **1–2 lata** regularnej praktyki do swobodnego stosowania materiału we wszystkich 12 tonacjach.
+
+## 10. Konta i synchronizacja
+
+- Supabase (Auth + PostgreSQL + Row Level Security), darmowy plan na start. Logowanie e-mailem i hasłem, przez Google (w aplikacji desktopowej: przeglądarka systemowa + jednorazowy odbiór kodu na 127.0.0.1, bez sekretów w aplikacji), odzyskiwanie hasła kodem z e-maila, zapamiętana sesja, wylogowanie, usunięcie konta po wpisaniu „USUŃ”, tryb gościa z przeniesieniem postępu na konto.
+- Zapis automatyczny: lokalnie po każdej zmianie (grupowanie 400 ms), w chmurze w tle po 2,5 s bez zmian, co minutę, przy powrocie internetu i przy chowaniu okna. Dźwięk i MIDI nie czekają na sieć (test: 50 nut < 1 ms w wątku interfejsu podczas synchronizacji).
+- Konflikty: zapis warunkowy po wersji + łączenie (`merge.js`, funkcja przemienna i idempotentna): zaliczenia się sumują, liczniki – maksimum, miejsce nauki i preferencje – nowszy wpis, sesje nauki – suma po identyfikatorze. Historia 30 ostatnich wersji w bazie.
+- Trwałe klucze lekcji i modułów (np. `pr-251`). Postęp z 2.0/2.1 (numery 0–51) i z 1.3 jest automatycznie przenoszony na klucze; zdane stare egzaminy otwierają moduły z tym materiałem.
+- Ekran **Start** („Dzień dobry, Brajan · Kontynuuj naukę · Moduł · Lekcja · Ćwiczenie · krok 3 z 6 · ostatnia aktywność…”), **profil** (poziom, procent, lekcje, czas, serie dni, moduły, powtórki, synchronizacja, ustawienia konta) i dyskretny **status** przy przycisku konta (Zsynchronizowano / Zapisywanie / Tryb offline – zapisano lokalnie / Problem z synchronizacją). „Zsynchronizowano” pojawia się dopiero po potwierdzeniu zapisu przez serwer.
+- Nie są synchronizowane: urządzenie audio i MIDI, bufor, rozmiar klawiatury, głośności.
+
+**Stan wdrożenia: kod gotowy, chmura nieskonfigurowana.** Nie mam dostępu do konta Supabase, więc projektu w chmurze nie utworzyłem i synchronizacji z prawdziwą chmurą nie przetestowałem. Instrukcja kroków po Twojej stronie: docs/KONTA.md. Do tego czasu aplikacja działa w trybie gościa.
+
+## 11. Wyniki testów
+
+| Zestaw | Rodzaj | Wynik |
+|---|---|---|
+| Node (`node --test tests/*.test.mjs`) | rzeczywisty (logika kursu, teoria, słownik, migracja, synchronizacja z serwerem testowym) | **39/39** |
+| Baza (`tests/sql/run.sh`) | **rzeczywisty PostgreSQL 16** z rolami jak w Supabase: RLS, zapis warunkowy, historia, usunięcie konta | **wszystkie asercje** (test wykrył i pomógł naprawić błąd uprawnień do historii) |
+| UI kurs (`tests/ui/ui_flow.py`) | Chrome, symulowane MIDI; scenariusz początkującego, słownik, wszystkie 154 lekcje × 4 etapy, 4 rozdzielczości | **54/54** |
+| UI konta (`tests/ui/accounts_flow.py`) | Chrome, dwa niezależne konteksty (= dwa komputery), **serwer symulowany** | **18/18** – scenariusz A → B → A, odświeżenie, offline i powrót, dwa konta na jednym komputerze, wylogowanie, migracja gościa |
+| Silnik (`cargo test`) | bez zmian w tej wersji | 12/12 (CI) |
+
+Testy wykryły i naprawiły m.in.: 8 błędnych układów akordów w treści lekcji (np. „Fmaj9” bez nony, „G7” zbudowany od C♯), podwójne przypisanie dawnej lekcji, liczenie ruchu głosów z basem, odmianę „5 klawisze”.
+Nie testowałem na fizycznej klawiaturze MIDI ani w natywnym oknie aplikacji na macOS/Windows – tylko w Chrome z symulacją.
+
+## 12. Dalsza praca
+
+- Konfiguracja projektu Supabase i klienta Google (Twoje konto) → test na prawdziwej chmurze.
+- Ćwiczenia dla zagadnień oznaczonych jako częściowe (tryby frygijski/lokrycki, pomiar grania za/przed bitem, polirytmia 3:2).
+- Pełne zapisy nutowe melodii w większej liczbie lekcji (dziś pięciolinia jest w lekcjach wprowadzających).
+- Ćwiczenia „Dokąd dalej?” są w tonacji C-dur (teksty celów odnoszą się do konkretnych akordów) – warto je uogólnić na 12 tonacji.
+
+## Uczciwa ocena efektu
+
+Po rzetelnym przejściu kursu, z ćwiczeniem w kilku tonacjach, uczeń zbuduje dowolny akord jazzowy, rozumie funkcje i napięcie, gra ii–V–I, bluesa i turnaroundy z rootless voicings i płynnym prowadzeniem głosów, potrafi zreharmonizować prostą progresję na kilka sposobów, stworzyć własną harmonię neo-soulową i zaimprowizować prostą, sensowną frazę nad bluesem. Aplikacja nie zastąpi słuchania dużej ilości nagrań, grania z ludźmi ani nauczyciela korygującego technikę dłoni – to trzeba dołożyć poza nią.
+
+**Czy osoba, która nie wiedziała, czym jest półton, po kursie samodzielnie stworzy piękną, rozbudowaną, świadomie skomponowaną harmonię jazzową?** Tak – jeśli naprawdę przećwiczy materiał (miesiące, nie tygodnie) i będzie słuchać jazzu. Kurs prowadzi od nazw klawiszy przez decyzje harmoniczne do własnych projektów bez potrzeby szukania czegokolwiek w Google. „Piękno” zależy od jej ucha i smaku, których aplikacja nie zmierzy – dlatego każdy projekt kończy się odsłuchem i porównaniem z przykładami, a nie oceną algorytmu.

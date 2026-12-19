@@ -82,10 +82,11 @@ test('poprawność teorii w kluczowych hasłach', () => {
   assert.match(t('septyma').more + t('septyma').simple, /interwał/);
 });
 
-test('każda z 52 lekcji ma „czego się nauczysz” i „na co zwrócić uwagę”', () => {
-  assert.equal(LESSONS.length, 52);
+test('każda lekcja ma cel, „co musisz umieć” i „na co zwrócić uwagę”', () => {
+  assert.ok(LESSONS.length >= 140);
   for (const l of LESSONS) {
-    assert.ok(l.learn?.startsWith('Nauczysz się'), `lekcja ${l.id}: learn`);
-    assert.ok(l.listen?.length > 20, `lekcja ${l.id}: listen`);
+    assert.ok(/^(Nauczysz się|Zbudujesz|Zagrasz|Stworzysz|Nagrasz|Przekształcisz|Zobaczysz|Zharmonizujesz)/.test(l.learn), `lekcja ${l.key}: learn`);
+    assert.ok(l.listen?.length > 20, `lekcja ${l.key}: listen`);
+    assert.ok(l.needs?.length > 2, `lekcja ${l.key}: needs`);
   }
 });

@@ -1,4 +1,4 @@
-# Blue Hour 2.0 – testy i wydania dla Windows i macOS.
+# Blue Hour 2.2 – testy i wydania dla Windows i macOS.
 # Uruchamiane ręcznie (workflow_dispatch) lub przy tagu v*. Niczego nie publikuje automatycznie:
 # instalatory trafiają jako artefakty przebiegu (wydanie w GitHub Releases tylko przy tagu, jako szkic).
 name: build
@@ -28,6 +28,8 @@ jobs:
         with: { workspaces: "engine -> target\nsrc-tauri -> target" }
       - name: Testy teorii, kursu, MIDI (node)
         run: npm test
+      - name: Test bazy kont (migracja Supabase, RLS) na lokalnym PostgreSQL
+        run: sh tests/sql/run.sh
       - name: Testy silnika (Rust, symulacja bez sprzętu)
         run: cd engine && cargo test --release -- --nocapture
       - name: Testy interfejsu (Chrome, tryb symulacji)
@@ -35,7 +37,9 @@ jobs:
           pip install playwright && python -m playwright install --with-deps chromium
           python -m http.server 8765 -d ui & sleep 1
           sed -i "s#executable_path='/usr/bin/google-chrome', ##" tests/ui/ui_flow.py
+          sed -i "s#executable_path='/usr/bin/google-chrome', ##" tests/ui/accounts_flow.py
           mkdir -p shots && python tests/ui/ui_flow.py http://localhost:8765/index.html shots
+          python tests/ui/accounts_flow.py http://localhost:8765/index.html shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: zrzuty-ekranu, path: shots }
@@ -145,8 +149,8 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           draft: false
-          name: Blue Hour 2.1.0
-          tag_name: v2.1.0
+          name: Blue Hour 2.2.0
+          tag_name: v2.2.0
           make_latest: true
           overwrite_files: true
           files: |

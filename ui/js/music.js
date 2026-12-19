@@ -35,6 +35,23 @@ function voicingFor(step, k) {
   return v;
 }
 
+// style podkładu do lekcji o stylach: bas (pryma, kwinta, septyma), perkusja [uderzenie, instrument 0 ride/hihat, 1 werbel, 2 stopa], akordy
+const e8 = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5];
+export const STYLES = {
+  bossa: { swing: 0.5, bass: (r, f) => [[0, r, 1.4], [1.5, f, 0.4], [2, f, 1.4], [3.5, r, 0.4]],
+    drums: [...e8.map(b => [b, 0, b % 1 ? 70 : 92]), [0, 2, 80], [1.5, 2, 70], [2, 2, 80], [3.5, 2, 70], [0.75, 1, 60], [2, 1, 60], [3.25, 1, 60]],
+    comp: [[[0, 0.4], [1.5, 0.4], [2.5, 0.4], [3, 0.8]], [[0.5, 0.4], [1.5, 0.4], [3, 0.8]]] },
+  ballad: { swing: 0.6, bass: (r, f) => [[0, r, 1.9], [2, f, 1.9]],
+    drums: [[0, 0, 50], [1, 0, 60], [2, 0, 50], [3, 0, 60], [1, 1, 40], [3, 1, 40]],
+    comp: [[[0, 3.8]], [[0, 1.8], [2, 1.8]]] },
+  funk: { swing: 0.5, bass: (r, f, s) => [[0, r, 0.4], [0.75, r, 0.2], [1.5, r + 12, 0.3], [2.5, f, 0.3], [3.25, s, 0.2], [3.5, r, 0.3]],
+    drums: [...e8.map(b => [b, 0, b % 1 ? 60 : 90]), [1, 1, 112], [3, 1, 112], [0, 2, 110], [1.75, 2, 80], [2.5, 2, 96]],
+    comp: [[[0.5, 0.2], [1.5, 0.2], [2.75, 0.2], [3.5, 0.2]]] },
+  gospel: { swing: 0.667, bass: (r, f, s) => [[0, r, 0.9], [1, r, 0.6], [2, f, 0.9], [3, s, 0.6]],
+    drums: [[0, 0, 80], [0.667, 0, 60], [1, 0, 80], [1.667, 0, 60], [2, 0, 80], [2.667, 0, 60], [3, 0, 80], [3.667, 0, 60], [1, 1, 108], [3, 1, 108], [0, 2, 100], [2, 2, 92]],
+    comp: [[[0, 0.6], [1, 0.6], [1.667, 0.3], [2, 0.6], [3, 0.6], [3.667, 0.3]]] },
+};
+
 const COMP = [[[0, 0.9], [1.5, 0.45]], [[1, 0.45], [2.5, 1.2]], [[0, 1.8], [3.5, 0.4]], [[0.5, 0.45], [2, 0.9]]];
 
 export function bandPattern(seq, k, { bpm = 120, swing = 0.62, click = false, countIn = true, choruses = 0, style = 'swing', mute = {} } = {}) {
@@ -53,7 +70,11 @@ export function bandPattern(seq, k, { bpm = 120, swing = 0.62, click = false, co
     const third = tones.find(x => [3, 4].includes(pc(x - root))) ?? pc(root + 4);
     const B = p => { let n = 28 + pc(p - 4); while (n < 33) n += 12; while (n > 50) n -= 12; return n; };
     const rootN = B(root);
-    if (style === 'straight') {
+    const sev = tones.find(x => [10, 11].includes(pc(x - root)));
+    const STY = STYLES[style];
+    if (STY) {
+      STY.bass(rootN, B(fifth), sev != null ? B(sev) : rootN + 12, bar).forEach(([b, n, d]) => ev.push({ beat: t0 + b, part: PART.BASS, kind: 0, note: n, vel: b === 0 ? 104 : 84, dur: d }));
+    } else if (style === 'straight') {
       [[0, rootN, 1.8], [2, B(fifth), 1.4], [3.5, rootN + 12 > 52 ? rootN : rootN + 12, 0.4]].forEach(([b, n, d]) => ev.push({ beat: t0 + b, part: PART.BASS, kind: 0, note: n, vel: b === 0 ? 104 : 86, dur: d }));
     } else {
       const target = B(nroot);
@@ -62,18 +83,21 @@ export function bandPattern(seq, k, { bpm = 120, swing = 0.62, click = false, co
         ev.push({ beat: t0 + b, part: PART.BASS, kind: 0, note: n, vel: b === 0 ? 104 : 88, dur: 0.92 }));
     }
     // perkusja
-    const ride = style === 'straight' ? [0, 1, 2, 2.5, 3] : [0, 1, 1.5, 2, 3, 3.5];
-    ride.forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 0, vel: b % 2 === 1 ? 118 : 92, dur: 0 }));
-    [1, 3].forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 1, vel: 100, dur: 0 }));
-    [0, 1, 2, 3].forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 2, vel: 38, dur: 0 }));
+    if (STY) STY.drums.forEach(([b, note, vel]) => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note, vel, dur: 0 }));
+    else {
+      const ride = style === 'straight' ? [0, 1, 2, 2.5, 3] : [0, 1, 1.5, 2, 3, 3.5];
+      ride.forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 0, vel: b % 2 === 1 ? 118 : 92, dur: 0 }));
+      [1, 3].forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 1, vel: 100, dur: 0 }));
+      [0, 1, 2, 3].forEach(b => ev.push({ beat: t0 + b, part: PART.DRUMS, kind: 0, note: 2, vel: 38, dur: 0 }));
+    }
     // akordy
     const v = voicingFor(s, k);
-    const pat = style === 'straight' ? [[0, 1.6], [2.5, 1.2]] : COMP[bar % COMP.length];
+    const pat = STY ? STY.comp[bar % STY.comp.length] : style === 'straight' ? [[0, 1.6], [2.5, 1.2]] : COMP[bar % COMP.length];
     pat.forEach(([b, d]) => v.forEach(n => ev.push({ beat: t0 + b, part: PART.CHORDS, kind: 0, note: n, vel: 70, dur: d })));
     if (click) for (let b = 0; b < 4; b++) ev.push({ beat: t0 + b, part: PART.CLICK, kind: 0, note: b === 0 ? 1 : 0, vel: 90, dur: 0 });
   }
   const filtered = ev.filter(e => !mute[e.part]);
-  return { id: id(), events: filtered, length: off + bars * 4, loop_start: off, looping: !choruses, bpm, swing: style === 'straight' ? 0.5 : swing, bars: seq.length, countIn: off };
+  return { id: id(), events: filtered, length: off + bars * 4, loop_start: off, looping: !choruses, bpm, swing: STYLES[style] ? STYLES[style].swing : style === 'straight' ? 0.5 : swing, bars: seq.length, countIn: off };
 }
 
 // metronom (sam klik) z odliczeniem

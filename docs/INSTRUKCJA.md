@@ -1,4 +1,4 @@
-# Blue Hour – Piano Studio 2.1 • instalacja i pierwsze uruchomienie
+# Blue Hour – Piano Studio 2.2 • instalacja i pierwsze uruchomienie
 
 ## Instalacja
 
@@ -45,8 +45,12 @@ Okno ustawień pokazuje osobno: rozmiar bufora i jego czas, opóźnienie raporto
 ## Gra bez klawiatury MIDI
 Mysz (niżej na klawiszu = głośniej), klawiatura komputera: A W S E D F T G Y H U J K O L P od C, Z/X – oktawa, spacja – pedał, Esc – zatrzymaj. Tryb „Zbieraj akord” pozwala klikać nuty po kolei i sprawdzić całość przyciskiem „Sprawdź”.
 
+## Ekran Start i konto
+Po uruchomieniu zobaczysz ekran **Start**: przycisk „Kontynuuj naukę” otwiera dokładnie to miejsce, w którym skończyłeś (lekcja, etap, krok ćwiczenia). Obok – liczba zaliczonych lekcji, seria dni nauki, czas i powtórki.
+Przycisk w prawym górnym rogu to **Konto**. Bez konta postęp zapisuje się tylko na tym komputerze. Po zalogowaniu zapisuje się automatycznie także w chmurze i jest dostępny na każdym komputerze – nie musisz niczego eksportować. Kropka przy nazwie pokazuje stan: zielona – zsynchronizowano, niebieska – zapisywanie, żółta – brak internetu (zapis lokalny, wyśle się sam), czerwona – problem (kliknij, by spróbować ponownie). Konta działają po skonfigurowaniu serwera (docs/KONTA.md).
+
 ## Jak wygląda lekcja
-Każda lekcja ma cztery etapy: **01 Teoria** (co i po co, akordy do obejrzenia na klawiaturze i odsłuchania), **02 Przykład** (demonstracja – bursztynowe klawisze nie są oceniane), **03 Ćwiczenie** (runda z podpowiedziami, potem z pamięci) i **04 Sprawdź się** (inna tonacja bez podpowiedzi, rozpoznanie ze słuchu, podsumowanie). Między etapami można przechodzić w dowolnym momencie – postęp ćwiczenia zostaje. W ćwiczeniu panel kursu się chowa; przycisk w lewym górnym rogu go przywraca.
+Każda lekcja ma cztery etapy (część lekcji to quizy słuchowe, decyzje „Dokąd dalej?”, transformacje progresji i projekty twórcze – mają te same etapy): **01 Teoria** (co i po co, akordy do obejrzenia na klawiaturze i odsłuchania), **02 Przykład** (demonstracja – bursztynowe klawisze nie są oceniane), **03 Ćwiczenie** (runda z podpowiedziami, potem z pamięci) i **04 Sprawdź się** (inna tonacja bez podpowiedzi, rozpoznanie ze słuchu, podsumowanie). Między etapami można przechodzić w dowolnym momencie – postęp ćwiczenia zostaje. W ćwiczeniu panel kursu się chowa; przycisk w lewym górnym rogu go przywraca.
 
 ## Słownik
 Pojęcia podkreślone kropkami w tekście lekcji (np. „septyma wielka”, „Cmaj7”) otwierają małe okno z definicją, miniaturą klawiatury i odsłuchem – lekcja i ćwiczenie się nie przerywają. Pojęcie w definicji otwiera się w tym samym oknie; **Alt+←** wraca o poziom, **Esc** zamyka. Pełna lista jest w zakładce „Słownik”: szukaj po polsku, angielsku, skrócie lub symbolu (polskie znaki nie są wymagane).

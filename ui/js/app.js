@@ -1,10 +1,14 @@
-// Blue Hour 2.0 – interfejs. Silnik audio/MIDI jest natywny (Rust); tu: nauka, ocena, widoki.
+// Blue Hour 2.2 – interfejs. Silnik audio/MIDI jest natywny (Rust); tu: nauka, ocena, widoki.
 import { api, on, native } from './engine.js';
 import { Keys } from './keyboard.js';
 import { identify, qualityBySymbol } from './chords.js';
 import { grade, Attempt, speller, explainWrong } from './grader.js';
 import { linkify, findTerms, setupTerms, close as closeTerm, isOpen as termOpen, entryHtml, searchTerms, CATEGORIES, TERM_BY_ID, TERMS, ICON } from './terms.js';
 import { LESSONS, GROUPS, TRACKS, trackSeq, WORDS, LEVELS } from './lessons.js';
+import * as K from './kinds.js';
+import * as sync from './sync.js';
+import { mergeProgress } from './merge.js';
+const kframes = K.frames;
 import * as C from './course.js';
 import { pc, CIRCLE, keyInfo, spellChord, fmt, setPolishNames, defaultSpell, nameWithOctave } from './theory.js';
 import { PART, targetNotes, trans, demoPattern, bandPattern, clickPattern, rhythmPattern, takeToEvents, gradeRhythm, analyzeTake, writeMidi, chordMarkers } from './music.js';
@@ -51,9 +55,12 @@ let saveTimer = null;
 let audioSt = null, midiSt = null;
 let sessionStart = Date.now();
 
+// zapis: najpierw lokalnie (plik / pamięć przeglądarki, z grupowaniem 400 ms), potem w tle do chmury
 function save() {
+  P.updatedAt = Date.now();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => api.saveState(JSON.stringify(P), JSON.stringify(S)).catch(e => toast('Nie udało się zapisać: ' + e)), 400);
+  saveTimer = setTimeout(() => { api.saveState(JSON.stringify(P), JSON.stringify(S)).catch(e => toast('Nie udało się zapisać: ' + e)); stashActive(); }, 400);
+  sync.changed();
 }
 function toast(t, ms = 2600) {
   const el = $('toast'); el.textContent = t; el.classList.add('show');
@@ -230,9 +237,10 @@ document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
     // wracamy do tej samej lekcji, etapu, rundy i miejsca na stronie
     if (!L && parkedL) L = parkedL;
     parkedL = null;
-    if (L && L.mode === 'lesson' && !L.daily && L.id === (P.current ?? 0)) { newAttempt(); setView('learn'); main.scrollTop = learnScroll; }
-    else openLesson(P.current ?? 0);
+    if (L && L.mode === 'lesson' && !L.daily && L.id === C.curId(P)) { newAttempt(); setView('learn'); main.scrollTop = learnScroll; }
+    else openLesson(C.curId(P), { resume: true });
   }
+  else if (b.dataset.view === 'home') openHome();
   else if (b.dataset.view === 'daily') openDaily();
   else if (b.dataset.view === 'jam') openJam();
   else if (b.dataset.view === 'dict') openDictView();
@@ -249,6 +257,8 @@ function render() {
   else if (view === 'jam') renderJam();
   else if (view === 'free') renderFree();
   else if (view === 'dict') renderDict();
+  else if (view === 'home') renderHome();
+  else if (view === 'profile') renderProfile();
   document.body.classList.toggle('focus', !!L && view === 'learn' && (L.stage === 'exercise' || L.stage === 'check') && !sideOpen);
   updateTarget();
 }
@@ -257,19 +267,19 @@ function render() {
 let sideOpen = false; // w trybie skupienia (ćwiczenie, sprawdzian) panel jest zwinięty, chyba że go otworzysz
 function renderSide() {
   const done = LESSONS.filter(l => C.isDone(P, l.id)).length;
-  const curG = L ? LESSONS[L.id].g : LESSONS[P.current || 0].g;
-  const exams = Object.values(P.exams).filter(e => e.passed).length;
-  let h = `<div class="side-head"><p class="side-title">Kurs</p><p class="side-meta"><span class="mono">${done}/52</span> lekcji · <span class="mono">${exams}/13</span> egzaminów</p>
-    <div class="bar"><i style="width:${(done / 52 * 100).toFixed(1)}%"></i></div><p class="side-meta">Poziom: ${esc(C.levelOf(P).name)}</p></div>`;
+  const curG = L ? LESSONS[L.id].g : LESSONS[C.curId(P)].g;
+  const exams = GROUPS.filter(g => C.passed(P, g.id)).length;
+  let h = `<div class="side-head"><p class="side-title">Kurs</p><p class="side-meta"><span class="mono">${done}/${LESSONS.length}</span> lekcji · <span class="mono">${exams}/${GROUPS.length}</span> egzaminów</p>
+    <div class="bar"><i style="width:${(done / LESSONS.length * 100).toFixed(1)}%"></i></div><p class="side-meta">Poziom: ${esc(C.levelOf(P).name)}</p></div>`;
   for (const g of GROUPS) {
     const open = C.groupOpen(P, g.id), pass = C.passed(P, g.id);
     const n = g.ids.filter(i => C.isDone(P, i)).length;
-    h += `<details class="mod ${open ? '' : 'locked'}" ${g.id === curG ? 'open' : ''}><summary><span class="n mono">${String(g.id + 1).padStart(2, '0')}</span><span class="t">${esc(g.t)}</span><span class="st">${pass ? ICONS.check : open ? `<span class="mono">${n}/4</span>` : ICONS.lock}</span></summary><div class="items">`;
+    h += `<details class="mod ${open ? '' : 'locked'}" ${g.id === curG ? 'open' : ''}><summary><span class="n mono">${String(g.id + 1).padStart(2, '0')}</span><span class="t">${esc(g.t)}</span><span class="st">${pass ? ICONS.check : open ? `<span class="mono">${n}/${g.ids.length}</span>` : ICONS.lock}</span></summary><div class="items">`;
     for (const id of g.ids) {
       const m = C.mastery(P, id);
       const ic = [ICONS.circle, ICONS.half, ICONS.done, ICONS.star][m.level];
       const cur = L && L.id === id && (view === 'learn' || view === 'review');
-      h += `<button type="button" class="item ${cur ? 'current' : ''} m${m.level}" data-act="lesson" data-id="${id}" ${open ? '' : 'disabled'} title="${esc(m.label)}">${ic}<span class="mono num">${String(id + 1).padStart(2, '0')}</span><span class="t">${esc(LESSONS[id].title)}</span></button>`;
+      h += `<button type="button" class="item ${cur ? 'current' : ''} m${m.level}" data-act="lesson" data-id="${id}" ${open ? '' : 'disabled'} title="${esc(m.label)}">${ic}<span class="mono num">${g.ids.indexOf(id) + 1}</span><span class="t">${esc(LESSONS[id].title)}</span></button>`;
     }
     const ready = C.groupReady(P, g.id);
     h += `<button type="button" class="item exam" data-act="exam" data-g="${g.id}" ${open && (ready || pass) ? '' : 'disabled'} title="${ready || pass ? '' : 'Zalicz wszystkie lekcje modułu'}">${ICONS.exam}<span class="mono num"></span><span class="t">Egzamin${pass ? ' · zdany' : ''}</span></button></div></details>`;
@@ -288,10 +298,23 @@ function openLesson(id, opts = {}) {
   stopAll();
   const l = LESSONS[id];
   if (!C.groupOpen(P, l.g) && !opts.force) { toast('Ten moduł otworzy się po zdaniu poprzedniego egzaminu'); return; }
-  P.current = id; save(); parkedL = null;
-  L = { id, k: opts.k ?? 0, stage: opts.stage || 'theory', phase: 'listen', pos: 0, errors: 0, mode: opts.mode || 'lesson', hintsShown: true, usedHints: false, msg: '', bad: false, daily: opts.daily || null, ear: null, showNotes: [], visited: new Set(['theory']), part: null };
+  C.setCur(P, id); save(); parkedL = null;
+  L = { id, k: opts.k ?? 0, stage: opts.stage || 'theory', phase: 'listen', pos: 0, errors: 0, mode: opts.mode || 'lesson', hintsShown: true, usedHints: false, msg: '', bad: false, daily: opts.daily || null, ear: null, showNotes: [], visited: new Set(['theory']), part: null, T: null };
+  // „Kontynuuj naukę”: wróć do zapisanego etapu, rundy i kroku (także z innego urządzenia)
+  const pos = P.pos;
+  if (opts.resume && pos && pos.key === l.key && L.mode === 'lesson' && pos.stage && pos.stage !== 'theory') {
+    L.k = pos.baseK ?? 0; L.baseK = L.k;
+    ['theory', 'example', 'exercise'].forEach(x => L.visited.add(x));
+    opts.stage = pos.stage;
+    L.resumePos = pos;
+  }
   if (L.mode === 'review') { L.phase = 'review'; L.stage = 'check'; L.hintsShown = false; }
   if (opts.stage) setStage(opts.stage, { silent: true });
+  if (L.resumePos) {
+    const r = L.resumePos; L.resumePos = null;
+    if (['guided', 'memory', 'transpose'].includes(r.phase) && L.phase === r.phase && !L.T && r.step < seq().length) L.pos = r.step || 0;
+    if (L.T && r.round) { if (L.T.kind === 'ear') L.T.round = Math.min(r.round, L.T.rounds - 1); if (L.T.kind === 'explore') L.T.gi = Math.min(r.round, L.T.goals.length - 1); }
+  }
   view = L.mode === 'review' ? 'review' : 'learn';
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === (L.daily ? 'daily' : 'learn')));
   newAttempt();
@@ -306,15 +329,16 @@ function setStage(stage, { silent = false } = {}) {
   L.stage = stage;
   L.visited.add(stage);
   L.showNotes = [];
+  const lsn = LESSONS[L.id];
   if (stage === 'exercise' && !['guided', 'memory'].includes(L.phase)) {
-    const ph = P.lessons[L.id]?.phases || {};
+    const ph = C.st(P, L.id)?.phases || {};
     L.phase = ph.guided && !ph.memory ? 'memory' : 'guided';
     L.hintsShown = L.phase === 'guided';
     L.pos = 0; L.errors = 0; L.msg = ''; L.bad = false; L.usedHints = false;
   }
   if (stage === 'check' && L.mode !== 'review' && !['transpose', 'ear', 'summary'].includes(L.phase)) {
     L.phase = 'transpose';
-    if (!L.checkKey) L.checkKey = C.weakKey(P, L.id, L.k);
+    if (!L.checkKey) L.checkKey = lsn.checkSeq || lsn.task === 'explore' || lsn.task === 'ear' || lsn.create?.anyKey ? 0 : C.weakKey(P, L.id, L.k);
     L.k = L.checkKey;
     L.pos = 0; L.errors = 0; L.msg = ''; L.bad = false; L.hintsShown = false;
   }
@@ -323,15 +347,17 @@ function setStage(stage, { silent = false } = {}) {
     L.phase = 'listen'; L.k = L.baseK ?? L.k;
   }
   if (stage !== 'check') L.baseK = L.k;
+  if (['ear', 'explore', 'create'].includes(lsn.task) && (stage === 'exercise' || stage === 'check') && !(stage === 'exercise' && L.exerciseDone) && L.phase !== 'summary' && (!L.T || L.T.check !== (stage === 'check') || (lsn.task === 'create' && L.T.phaseFor !== L.phase))) { openStart(); if (L.T) L.T.phaseFor = L.phase; }
   document.body.classList.toggle('focus', (stage === 'exercise' || stage === 'check') && !sideOpen);
+  savePos(); save();
   newAttempt();
   if (!silent) { render(); main.scrollTop = 0; }
 }
 
-function seq() { return LESSONS[L.id].seq; }
+function seq() { const l = LESSONS[L.id]; return L.phase === 'transpose' && l.checkSeq && L.mode !== 'exam' ? l.checkSeq : l.seq; }
 function step() { return seq()[L.pos]; }
 function target() { return L.pos < seq().length ? targetNotes(step(), L.k) : []; }
-const gradingActive = () => L && (['guided', 'memory', 'transpose', 'review'].includes(L.phase) || L.mode === 'exam');
+const gradingActive = () => L && (L.mode === 'exam' || (['guided', 'memory', 'transpose', 'review'].includes(L.phase) && LESSONS[L.id].task !== 'ear' && LESSONS[L.id].task !== 'explore' && LESSONS[L.id].task !== 'create' && !(LESSONS[L.id].rhythmRequired && ['memory', 'transpose'].includes(L.phase))));
 function hintsOn() { return !!L && L.mode !== 'exam' && L.stage === 'exercise' && L.hintsShown; }
 
 function newAttempt() {
@@ -352,13 +378,24 @@ function ctx() {
 }
 
 function taskDown(n) {
+  if (openActive()) { capture.down(n); return; }
   if (!L || view === 'jam' || view === 'free' || view === 'dict' || (view === 'daily' && !L)) return;
   if (!gradingActive() || L.done || L.rhythmRunning || L.ear) return;
   const l = LESSONS[L.id];
-  if (l.kind === 'line' || l.grade === 'line') { verdict([n], { first: true, why: 'note' }); return; }
+  if (l.kind === 'line' || l.grade === 'line') {
+    // ręka (lewa poniżej środkowego C, prawa od C4) i kierunek względem poprzedniej nuty
+    const hand = L.mode !== 'exam' && l.hands && seq() === l.seq ? l.hands[L.pos] : null;
+    if (hand && (hand === 'L') !== (n < 60)) { stepWrong({ message: hand === 'L' ? 'Tę nutę zagraj lewą ręką – poniżej środkowego C.' : 'Tę nutę zagraj prawą ręką – od środkowego C w górę.' }, true); return; }
+    const dir = L.mode !== 'exam' && l.dirs && seq() === l.seq ? l.dirs[L.pos] : null;
+    if (dir && dir !== '.' && L.lastLineNote != null && pc(n) === pc(target()[0]) && ((dir === '+') !== (n > L.lastLineNote))) { stepWrong({ message: dir === '+' ? 'Dobra nazwa, ale zagraj ją wyżej niż poprzednią – bardziej w prawo.' : 'Dobra nazwa, ale zagraj ją niżej niż poprzednią – bardziej w lewo.' }, true); return; }
+    const r = verdict([n], { first: true, why: 'note' });
+    if (r && r.ok) L.lastLineNote = n;
+    return;
+  }
   if (!latch) L.attempt?.down(n);
 }
 function taskUp(n) {
+  if (openActive()) { capture.up(n); return; }
   if (!L || !L.attempt || latch) return;
   if (!gradingActive() || L.ear || L.rhythmRunning) return;
   if (LESSONS[L.id].kind === 'line') return;
@@ -382,6 +419,7 @@ function verdict(notes, info) {
 
 function stepOk() {
   L.pos++;
+  savePos();
   L.msg = L.mode === 'exam' ? 'Dobrze' : L.pos >= seq().length ? 'Dobrze' : `Dobrze – krok ${L.pos} z ${seq().length}`; L.bad = false;
   if (L.pos >= seq().length) { phaseDone(); return; }
   newAttempt();
@@ -436,9 +474,9 @@ function phaseDone() {
     L.msg = '';
     if (L.daily && L.phase === 'summary') dailyItemDone();
   }
-  L.pos = 0; L.errors = 0; L.bad = false;
+  L.pos = 0; L.errors = 0; L.bad = false; L.lastLineNote = null;
   C.markDay(P, 0);
-  save();
+  savePos(); save();
   newAttempt();
   render();
 }
@@ -453,7 +491,7 @@ function nextAfterLesson() {
 }
 
 function stageDone(st) {
-  const ph = P.lessons[L.id]?.phases || {};
+  const ph = C.st(P, L.id)?.phases || {};
   if (st === 'theory') return L.visited.has('example') || !!ph.guided;
   if (st === 'example') return L.visited.has('exercise') || !!ph.guided;
   if (st === 'exercise') return !!(ph.guided && ph.memory);
@@ -498,8 +536,9 @@ function renderLesson() {
   const l = LESSONS[L.id];
   const g = GROUPS[l.g];
   if (L.mode === 'review') { renderReview(); return; }
-  const head = `<header class="lesson-head" data-origin="Lekcja ${l.id + 1}">
-      <div class="meta"><span>Lekcja ${String(l.id + 1).padStart(2, '0')}</span><span class="sep">·</span><span>Moduł ${String(l.g + 1).padStart(2, '0')} ${esc(g.t)}</span>${L.daily ? '<span class="sep">·</span><span>sesja dnia</span>' : ''}
+  const num = `${l.g + 1}.${g.ids.indexOf(l.id) + 1}`;
+  const head = `<header class="lesson-head" data-origin="Lekcja ${num}">
+      <div class="meta"><span>Lekcja ${num}</span><span class="sep">·</span><span>Moduł ${String(l.g + 1).padStart(2, '0')} ${esc(g.t)}</span><span class="sep">·</span><span>ok. ${l.minutes} min</span>${L.daily ? '<span class="sep">·</span><span>sesja dnia</span>' : ''}
         <span class="push"></span>
         <label class="inline">Tonacja <select id="keySel" ${L.stage === 'check' ? 'disabled' : ''}>${CIRCLE.map(k => `<option value="${k}" ${k === L.k ? 'selected' : ''}>${keyName(k)}</option>`).join('')}</select></label>
         <label class="inline">Tempo <input id="bpmIn" type="number" min="40" max="220" value="${P.bpm}"> BPM</label></div>
@@ -508,10 +547,11 @@ function renderLesson() {
       ${stageNav()}
     </header>`;
   let body = '';
-  if (L.stage === 'theory') body = l.special === 'oneNote' ? oneNoteTheory() : theoryHtml();
-  else if (L.stage === 'example') body = exampleHtml();
+  const open = ['ear', 'explore', 'transform', 'create'].includes(l.task);
+  if (L.stage === 'theory') body = l.special === 'oneNote' ? oneNoteTheory() : l.steps.length ? walkTheoryHtml() : theoryHtml();
+  else if (L.stage === 'example') body = open ? openExampleHtml() : exampleHtml();
   else body = `<div id="taskArea">${taskAreaHtml()}</div>`;
-  main.innerHTML = `<article class="lesson stage-${L.stage}" data-origin="Lekcja ${l.id + 1}">${head}<div class="stage-body">${body}</div></article>`;
+  main.innerHTML = `<article class="lesson stage-${L.stage}" data-origin="Lekcja ${num}">${head}<div class="stage-body">${body}</div></article>`;
   bindLessonControls();
   maybeNamesIntro();
 }
@@ -602,6 +642,7 @@ function exampleHtml() {
   }
   return `${keyMapHtml()}
     <section class="block"><h2>Na co zwrócić uwagę</h2><p>${linkify(l.listen, { seen })}</p></section>
+    ${l.band ? `<section class="block"><h2>Posłuchaj z zespołem</h2><p class="concept-act"><button type="button" class="btn" data-act="bandPlay">${J.playing ? 'Zatrzymaj zespół' : 'Odtwórz podkład w tym stylu'}</button></p><p class="hint">Bas, perkusja i akordy w stylu tej lekcji. Możesz grać razem z nimi.</p></section>` : ''}
     <section class="block demo"><div class="demo-top"><button type="button" class="btn primary" data-act="demo">${demoPat ? 'Zatrzymaj' : 'Odtwórz demonstrację'}</button><button type="button" class="btn" data-act="demoArp">Wszystko po jednej nucie</button><span class="hint">Klawisze demonstracji świecą na bursztynowo i nie są oceniane.</span></div>
       <div class="demo-list">${rows}</div></section>
     <div class="stage-next"><button type="button" class="btn ghost" data-act="stage" data-s="theory">Wróć do teorii</button><button type="button" class="btn primary large" data-act="stage" data-s="exercise">Zacznij ćwiczenie</button></div>`;
@@ -618,7 +659,37 @@ function bigTarget() {
   }
   const sym = symbolOf(step(), L.k, l, { showBass: l.grade === 'inversion' });
   const what = { any: 'dowolny przewrót i oktawa', inversion: 'pilnuj dźwięku w basie', exact: 'dokładny układ jak w przykładzie' }[l.grade];
-  return `<div class="big-task"><p class="big-label">Zagraj</p><p class="big-sym"><button type="button" class="term chordsym" data-chord="${esc(sym)}">${esc(sym)}</button></p><p class="big-sub">${what}${hintsOn() ? ` · ${noteChips(t)}` : ''}</p></div>`;
+  if (l.byEar && !hintsOn()) return `<div class="big-task"><p class="big-label">Posłuchaj i zagraj</p><p class="big-sym">♪</p><p class="big-sub">Akord ${L.pos + 1} z ${seq().length} · „Posłuchaj tego kroku” odtwarza go bez podświetlania klawiszy</p></div>`;
+  const label = targetLabel();
+  if (label) return `<div class="big-task"><p class="big-label">${esc(label.over)}</p><p class="big-sym${label.small ? ' small' : ''}">${esc(label.text)}</p><p class="big-sub">${what}${hintsOn() ? ` · ${noteChips(t)}` : ''}</p></div>`;
+  const lvl = levelOfStep();
+  return `<div class="big-task">${lvl ? `<p class="big-label">${esc(lvl)}</p>` : ''}<p class="big-label">Zagraj</p><p class="big-sym"><button type="button" class="term chordsym" data-chord="${esc(sym)}">${esc(sym)}</button></p><p class="big-sub">${what}${hintsOn() ? ` · ${noteChips(t)}` : ''}</p></div>`;
+}
+
+// zamiast symbolu: cyfra rzymska (lekcja o cyfrach poza podpowiedziami) albo opis zadania transformacji
+function targetLabel() {
+  const l = LESSONS[L.id];
+  if (L.mode === 'exam' || L.pos >= seq().length) return null;
+  if (l.checkLabels && L.phase === 'transpose') return { over: `${l.checkText} · akord ${L.pos + 1} z ${seq().length}`, text: l.checkLabels[L.pos] || '', small: true };
+  if (l.roman && !hintsOn()) { const a = K.analyze(target(), L.k); return { over: `Zagraj w tonacji ${keyName(L.k)}`, text: a.roman || '?' }; }
+  return null;
+}
+function levelOfStep() {
+  const l = LESSONS[L.id];
+  if (!l.levels || L.phase === 'transpose') return '';
+  let i = L.pos;
+  for (const lv of l.levels.filter((_, j) => (l.play || l.levels.map((__, x) => x)).includes(j))) { if (i < lv.steps.length) return lv.name; i -= lv.steps.length; }
+  return '';
+}
+function rhythmTaskHtml() {
+  const l = LESSONS[L.id];
+  const isCheck = L.stage === 'check';
+  const beats = l.rhythm.map(b => (b + 1).toFixed(b % 1 ? 2 : 0).replace('.00', '').replace('.50', ' i').replace('.33', '-i').replace('.67', '-a').replace('.75', ' i').replace('.25', ' e'));
+  return `<p class="round">${isCheck ? `Sprawdzian · tonacja ${keyName(L.k)}` : 'Runda 2 z 2'} · rytm z klikiem</p>
+    <div class="big-task"><p class="big-label">Zagraj ćwiczenie w rytmie</p><p class="big-sub">Po odliczeniu 1-2-3-4 graj na uderzenia: ${esc(beats.join(' · '))}${seq().length !== l.rhythm.length ? '' : ''}</p>
+    ${isCheck ? '' : `<p class="big-sub">Dźwięki: ${l.kind === 'line' ? noteChips(seq().map(s => targetNotes(s, L.k)[0])) : seq().map(s => esc(symbolOf(s, L.k, l))).join(' – ')}</p>`}</div>
+    <p class="feedback ${L.bad ? 'bad' : L.msg ? 'ok' : ''}" role="status">${L.msg ? esc(L.msg) : 'Aplikacja sprawdzi moment każdego wejścia (z tolerancją ±75 ms) i dźwięki.'}</p>
+    <div class="task-actions"><button type="button" class="btn primary" data-act="rhythm" ${L.rhythmRunning ? 'disabled' : ''}>${L.rhythmRunning ? 'Graj…' : 'Start z odliczeniem'}</button><button type="button" class="btn" data-act="demoStep">${demoPat ? 'Zatrzymaj' : 'Posłuchaj'}</button><span class="push"></span><button type="button" class="btn ghost" data-act="stage" data-s="theory">Wróć do teorii</button></div>`;
 }
 
 function progressHtml() {
@@ -629,7 +700,9 @@ function progressHtml() {
 function taskAreaHtml() {
   const l = LESSONS[L.id];
   if (L.mode === 'review' && L.done) return `<p class="feedback ${L.bad ? 'bad' : 'ok'}">${esc(L.msg)}</p><div class="stage-next">${L.daily ? '<button type="button" class="btn primary" data-act="dailyBack">Wróć do sesji dnia</button>' : `<button type="button" class="btn primary" data-act="openLesson" data-id="${L.id}">Otwórz lekcję</button>`}</div>`;
+  if (['ear', 'explore', 'create'].includes(l.task) && L.mode !== 'review') return openTaskHtml();
   if (L.stage === 'check' && L.phase === 'ear') return earStageHtml();
+  if (l.rhythmRequired && L.mode !== 'review' && ((L.stage === 'exercise' && L.phase === 'memory' && !L.exerciseDone) || (L.stage === 'check' && L.phase === 'transpose'))) return rhythmTaskHtml();
   if (L.stage === 'check' && L.phase === 'summary') return summaryHtml();
   if (L.stage === 'exercise' && L.exerciseDone && L.phase === 'memory' && L.pos === 0 && !L.attempt?.held.size && /zaliczone/.test(L.msg)) {
     return `<p class="feedback ok">${esc(L.msg)}</p><div class="stage-next"><button type="button" class="btn ghost" data-act="exAgain">Powtórz ćwiczenie</button><button type="button" class="btn primary large" data-act="stage" data-s="check">Sprawdź się</button></div>`;
@@ -717,7 +790,7 @@ function updateTarget() {
     const l = LESSONS[L.id];
     tgt = target();
     const exam = view === 'exam';
-    sym = l.kind === 'line' ? (hintsOn() ? nameOf(tgt[0]) : '♪') : exam && l.exam === 'ear' ? '♪' : symbolOf(step(), L.k, l, { showBass: l.grade === 'inversion' && !hintsOn() });
+    sym = l.kind === 'line' ? (hintsOn() ? nameOf(tgt[0]) : '♪') : (exam && l.exam === 'ear') || (l.byEar && !hintsOn()) ? '♪' : symbolOf(step(), L.k, l, { showBass: l.grade === 'inversion' && !hintsOn() });
     notes = hintsOn() ? tgt.map(n => nameWithOctave(n, spellOf(n))).join(' ') : exam || L.phase === 'transpose' ? 'bez podpowiedzi' : 'z pamięci';
     if (hintsOn()) { show = tgt; tgt.forEach(n => keys.labels.set(n, fmt(spellOf(n)))); }
   } else if (L && view === 'learn' && L.showNotes.length) {
@@ -727,7 +800,7 @@ function updateTarget() {
   } else if (view === 'jam' && J.nowChord) {
     sym = J.nowChord; notes = 'akord podkładu';
   }
-  box.hidden = view === 'free' || view === 'dict';
+  box.hidden = view === 'free' || view === 'dict' || view === 'home' || view === 'profile';
   $('tgtSym').textContent = sym;
   $('tgtNotes').textContent = notes;
   keys.target = new Set(show);
@@ -736,11 +809,11 @@ function updateTarget() {
 }
 
 // ───────────── demo (silnik gra, UI tylko podświetla) ─────────────
-function playDemo(frames, { melodic = false, swing = 0.5, quiet = false, bpm = null } = {}) {
+function playDemo(frames, { melodic = false, swing = 0.5, quiet = false, bpm = null, hidden = false } = {}) {
   if (J.playing || rhythmPat) { toast('Najpierw zatrzymaj podkład lub ćwiczenie rytmu'); return; }
   stopDemo();
   const p = demoPattern(frames, { bpm: bpm || Math.max(50, P.bpm), melodic, swing });
-  demoPat = { p, frames };
+  demoPat = { p, frames, hidden };
   api.play(p);
   if (!quiet && view !== 'jam') renderTaskOnly();
 }
@@ -758,7 +831,7 @@ on('transport', t => {
     fb.forEach((b, j) => { if (t.beat >= b) i = j; });
     const cur = i >= 0 ? demoPat.frames[i] : [];
     // egzamin ze słuchu: dźwięk bez podświetlania klawiszy (inaczej klawiatura zdradza odpowiedź)
-    const next = new Set(view === 'exam' ? [] : cur);
+    const next = new Set(view === 'exam' || demoPat.hidden ? [] : cur);
     if ([...next].join() !== [...keys.demo].join()) {
       keys.demo.forEach(n => keys.noteOff(n, 'demo'));
       next.forEach(n => keys.noteOn(n, 'demo'));
@@ -776,9 +849,51 @@ function showOnKeys(notes, sym) {
 
 // ───────────── akcje (delegacja kliknięć) ─────────────
 const actions = {
+  walkShow: d => { const s = LESSONS[L.id].steps[+d.i]; const fr = kframes(s.n, 0); const last = fr.length > 1 && fr.every(f => f.length === 1) ? fr.flat() : fr.at(-1); L.showNotes = last.map(n => ({ n, label: fmt(defaultSpell(n, pref0())) })); L.showSym = ''; updateTarget(); },
+  walkPlay: d => { const s = LESSONS[L.id].steps[+d.i]; const fr = kframes(s.n, 0); playDemo(fr, { melodic: s.arp || fr.every(f => f.length === 1), quiet: true }); },
+  earItemPlay: d => { const it = LESSONS[L.id].ear.items[+d.i]; playDemo(kframes(it.n[0], 0), { melodic: LESSONS[L.id].ear.melodic || it.n[0].split('|').length > 1, swing: it.swing || 0.5, quiet: true, bpm: LESSONS[L.id].ear.rhythmic ? 120 : null }); },
+  pathPlay: d => { const p = LESSONS[L.id].explore.paths[+d.i]; playDemo(kframes(p.n, 0), { quiet: true }); },
+  pathShow: d => { const fr = kframes(LESSONS[L.id].explore.paths[+d.i].n, 0); L.showNotes = fr.at(-1).map(n => ({ n, label: fmt(defaultSpell(n, pref0())) })); updateTarget(); },
+  startPlay: () => playDemo(kframes(LESSONS[L.id].explore.start.n, 0), { quiet: true }),
+  startShow: () => { const fr = kframes(LESSONS[L.id].explore.start.n, 0); L.showNotes = fr[0].map(n => ({ n, label: fmt(defaultSpell(n, pref0())) })); L.showSym = LESSONS[L.id].explore.start.sym; updateTarget(); },
+  levelPlay: d => { const lv = LESSONS[L.id].levels[+d.i]; playDemo(lv.steps.map(s => targetNotes(s, 0)), { quiet: true }); },
+  levelCmp: d => { const l = LESSONS[L.id]; const a = l.levels[+d.i - 1].steps, b = l.levels[+d.i].steps; playDemo([...a, ...b].map(s => targetNotes(s, 0)), { quiet: true }); },
+  melodyPlay: () => { const c = LESSONS[L.id].create; playDemo(c.melody.map(m => [60 + m + (c.anyKey ? 0 : trans(L.k))]), { melodic: true, quiet: true }); },
+  earGo: () => earGo(),
+  earPick: d => earPick(+d.i),
+  openRestart: () => { openStart(); if (L.T) L.T.phaseFor = L.phase; render(); },
+  openPass: () => openPass(),
+  hearMine: () => { if (L.T?.lastNotes) playDemo([kframes(LESSONS[L.id].explore.start.n, 0)[0], L.T.lastNotes], { quiet: true }); },
+  freeClear: () => { if (L.T) L.T.free = []; renderTaskOnly(); },
+  mineReplay: () => { if (L.T?.chords.length) playDemo(L.T.chords.map(c => c.notes), { quiet: true }); },
+  mineUndo: () => { L.T?.chords.pop(); renderTaskOnly(); },
+  mineClear: () => { if (L.T) L.T.chords = []; renderTaskOnly(); },
+  examplePlay: d => { const e = LESSONS[L.id].create.examples[+d.i]; playDemo(kframes(e.n, LESSONS[L.id].create.anyKey ? 0 : L.k), { quiet: true }); },
+  bandPlay: () => {
+    if (J.playing) { jamStop(); return; }
+    const b = LESSONS[L.id].band;
+    stopDemo();
+    J.pattern = bandPattern(b.steps, L.k, { bpm: b.bpm || 110, style: b.style, choruses: 2, countIn: false });
+    J.playing = true; api.play(J.pattern); renderLesson();
+  },
   lesson: d => openLesson(+d.id),
   openLesson: d => openLesson(+d.id),
   exam: d => openExamIntro(+d.g),
+  continue: d => openLesson(+d.id, { resume: d.resume === '1', force: true }),
+  goDaily: () => openDaily(),
+  goCourse: () => { openLesson(C.curId(P), { resume: true }); sideOpen = true; document.body.classList.remove('focus'); },
+  openAccount: () => accountDialog(),
+  syncRetry: () => sync.syncNow(),
+  pfSave: async () => {
+    const msg = $('pfMsg'); msg.className = 'feedback';
+    try {
+      const n = $('pfName').value.trim(); if (n && n !== sync.displayName(sync.cloud.user)) await sync.changeName(n);
+      const pw = $('pfPass').value; if (pw) { if (pw.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.changePassword(pw); $('pfPass').value = ''; }
+      msg.textContent = 'Zapisano'; msg.classList.add('ok'); renderSyncBadge();
+    } catch (e) { msg.textContent = e.message; msg.classList.add('bad'); }
+  },
+  pfLogout: async () => { await sync.signOut(); toast('Wylogowano'); },
+  pfDelete: () => deleteDialog(),
   stage: d => setStage(d.s),
   next: () => nextAfterLesson(),
   exAgain: () => { L.phase = 'listen'; L.exerciseDone = false; L.checkKey = null; L.k = L.baseK ?? L.k; setStage('exercise'); },
@@ -792,8 +907,9 @@ const actions = {
   demoStep: () => {
     if (demoPat) { stopDemo(); renderTaskOnly(); return; }
     const l = LESSONS[L.id];
-    if (l.kind === 'line') playDemo(seq().map(s => targetNotes(s, L.k)), { melodic: true, swing: l.swing });
-    else playDemo([target().length ? target() : targetNotes(seq()[0], L.k)]);
+    const hide = (l.byEar || L.phase === 'transpose' || L.mode === 'review') && !hintsOn();
+    if (l.kind === 'line') playDemo(seq().map(s => targetNotes(s, L.k)), { melodic: true, swing: l.swing, hidden: hide });
+    else playDemo([target().length ? target() : targetNotes(seq()[0], L.k)], { hidden: hide });
   },
   demoFrame: d => playDemo([targetNotes(seq()[+d.i], L.k)]),
   demoFrameArp: d => playDemo(targetNotes(seq()[+d.i], L.k).map(n => [n]), { melodic: true }),
@@ -871,6 +987,601 @@ function taskLine() {
   return `Zagraj <b>${esc(symbolOf(step(), L.k, l, { showBass: l.grade === 'inversion' }))}</b> · ${what}`;
 }
 
+// ───────────── teoria krok po kroku, pięciolinia, nowe rodzaje lekcji ─────────────
+// Teksty teorii są pisane od C, więc przyciski w teorii grają od C niezależnie od wybranej tonacji.
+const pref0 = () => keyInfo(0).pref;
+const chipList = notes => `<span class="notechips">${notes.map(n => `<span class="notechip">${esc(fmt(defaultSpell(n, pref0())))}</span>`).join('')}</span>`;
+function framesChips(fr) {
+  if (fr.every(f => f.length === 1)) return chipList(fr.map(f => f[0]));
+  return fr.map(f => chipList(f)).join('<span class="sep">→</span>');
+}
+
+// pięciolinia w kluczu wiolinowym: pozycja nuty = numer litery względem E4 (dolna linia)
+function staffSvg(notes) {
+  const W = 40 + notes.length * 44, top = 30, gap = 10;
+  const lines = [0, 1, 2, 3, 4].map(i => `<line x1="8" x2="${W - 8}" y1="${top + i * gap}" y2="${top + i * gap}"/>`).join('');
+  const heads = notes.map((n, i) => {
+    const sp = defaultSpell(n, pref0());
+    const L0 = 'CDEFGAB'.indexOf(fmt({ ...sp, acc: 0 })[0]);
+    const oct = Math.floor((n - sp.acc) / 12) - 1;
+    const posN = oct * 7 + L0 - (4 * 7 + 2); // 0 = E4
+    const y = top + 4 * gap - posN * gap / 2;
+    const x = 44 + i * 44;
+    let ledger = '';
+    for (let p = -2; p >= posN; p -= 2) ledger += `<line class="ledger" x1="${x - 11}" x2="${x + 11}" y1="${top + 4 * gap - p * gap / 2}" y2="${top + 4 * gap - p * gap / 2}"/>`;
+    for (let p = 10; p <= posN; p += 2) ledger += `<line class="ledger" x1="${x - 11}" x2="${x + 11}" y1="${top + 4 * gap - p * gap / 2}" y2="${top + 4 * gap - p * gap / 2}"/>`;
+    const acc = sp.acc ? `<text class="acc" x="${x - 16}" y="${y + 4}">${sp.acc > 0 ? '♯' : '♭'}</text>` : '';
+    return `${ledger}${acc}<ellipse cx="${x}" cy="${y}" rx="6.5" ry="4.6" transform="rotate(-18 ${x} ${y})"/><text class="lbl" x="${x}" y="${top + 4 * gap + 34}">${esc(fmt(sp))}</text>`;
+  }).join('');
+  return `<svg class="staff" viewBox="0 0 ${W} ${top + 4 * gap + 42}" role="img" aria-label="Nuty na pięciolinii: ${notes.map(n => fmt(defaultSpell(n, pref0()))).join(', ')}">${lines}${heads}</svg>`;
+}
+
+function walkTheoryHtml() {
+  const l = LESSONS[L.id];
+  const seen = new Set();
+  const steps = l.steps.map((s, i) => {
+    const fr = s.n ? kframes(s.n, 0) : null;
+    const flat = fr ? fr.flat() : [];
+    return `<li class="walk-step"><span class="num mono">${String(i + 1).padStart(2, '0')}</span><div class="walk-body"><p>${linkify(s.t, { seen })}</p>
+      ${fr ? `${s.staff ? staffSvg(flat) : ''}<div class="walk-notes">${framesChips(fr)}</div>
+      <p class="concept-act"><button type="button" class="btn small" data-act="walkShow" data-i="${i}">Zobacz na pianinie</button><button type="button" class="btn small" data-act="walkPlay" data-i="${i}">Posłuchaj</button></p>` : ''}</div></li>`;
+  }).join('');
+  return `${L.k ? `<p class="keymap">Teoria jest opisana od C – przyciski grają od C. Ćwiczenie zagrasz w tonacji ${keyName(L.k)}.</p>` : ''}
+    ${l.needs ? `<section class="block"><h2>Co musisz umieć</h2><p>${linkify(l.needs, { seen })}</p></section>` : ''}
+    <section class="block"><h2>Po co to?</h2><p>${linkify(l.why, { seen })}</p></section>
+    <section class="block"><h2>Krok po kroku</h2><ol class="walk">${steps}</ol>
+      <p class="hint">„Zobacz na pianinie” podświetla klawisze na dole. Możesz od razu spróbować je zagrać – w teorii nic nie jest oceniane.</p></section>
+    <section class="block"><h2>W prawdziwej muzyce</h2><p>${linkify(l.apply, { seen })}</p></section>
+    <div class="stage-next"><button type="button" class="btn primary large" data-act="stage" data-s="example">Przejdź do przykładu</button></div>`;
+}
+
+// ── 02 Przykład dla lekcji otwartych ──
+function pathAnalysis(fr) {
+  if (fr.length < 2) return '';
+  const parts = [];
+  for (let i = 1; i < fr.length; i++) {
+    const a = fr[i - 1], b = fr[i];
+    if (a.length < 2 || b.length < 2) continue;
+    const cm = K.common(a, b).map(p => fmt(defaultSpell(p, pref0())));
+    const mv = K.movement(a, b);
+    parts.push(`${cm.length ? `wspólne: ${cm.join(', ')}` : 'brak wspólnych dźwięków'} · największy ruch górnych głosów: ${mv.max} półt.`);
+  }
+  return parts.length ? `<p class="hint">${parts.map(esc).join('<br>')}</p>` : '';
+}
+
+function openExampleHtml() {
+  const l = LESSONS[L.id];
+  const seen = new Set();
+  const listen = `<section class="block"><h2>Na co zwrócić uwagę</h2><p>${linkify(l.listen, { seen })}</p></section>`;
+  const back = `<div class="stage-next"><button type="button" class="btn ghost" data-act="stage" data-s="theory">Wróć do teorii</button><button type="button" class="btn primary large" data-act="stage" data-s="exercise">${l.task === 'create' ? 'Zacznij projekt' : 'Zacznij ćwiczenie'}</button></div>`;
+  if (l.task === 'ear') {
+    const rows = l.ear.items.map((it, i) => `<div class="demo-row"><div class="demo-sym">${esc(it.label)}</div><div>${framesChips(kframes(it.n[0], 0))}</div>
+      <div class="concept-act"><button type="button" class="btn" data-act="earItemPlay" data-i="${i}">Posłuchaj</button></div></div>`).join('');
+    return `${listen}<section class="block"><h2>Poznaj brzmienia</h2><div class="demo-list">${rows}</div><p class="hint">W ćwiczeniu dźwięki zabrzmią od różnych wysokości, a klawisze nie będą się świecić.</p></section>${back}`;
+  }
+  if (l.task === 'explore') {
+    const E = l.explore;
+    const rows = E.paths.map((p, i) => { const fr = kframes(p.n, 0); return `<div class="path"><div class="path-head"><span class="demo-sym">${esc(p.name)}</span><span class="concept-act"><button type="button" class="btn" data-act="pathPlay" data-i="${i}">Posłuchaj</button><button type="button" class="btn" data-act="pathShow" data-i="${i}">Zobacz</button></span></div>
+      <div class="walk-notes">${framesChips(fr)}</div><p>${linkify(p.why, { seen })}</p>${pathAnalysis(fr)}</div>`; }).join('');
+    return `${listen}<section class="block"><h2>Punkt wyjścia: ${esc(E.start.sym)}</h2><p class="concept-act"><button type="button" class="btn" data-act="startPlay">Posłuchaj</button><button type="button" class="btn" data-act="startShow">Zobacz na pianinie</button></p></section>
+      <section class="block"><h2>Możliwe drogi</h2><div class="paths">${rows}</div><p class="hint">Każda droga jest poprawna – różnią się efektem. Spróbuj zagrać każdą sam.</p></section>${back}`;
+  }
+  if (l.task === 'transform') {
+    const rows = l.levels.map((lv, i) => {
+      const syms = lv.steps.map(s => symbolOf(s, 0, l));
+      const prev = i ? l.levels[i - 1].steps.map(s => symbolOf(s, 0, l)) : [];
+      const chips = syms.map((s, j) => `<span class="sym${i && s !== prev[j] ? ' changed' : ''}">${esc(s)}</span>`).join('<span class="sep">–</span>');
+      return `<div class="level"><div class="path-head"><span class="demo-sym">${esc(lv.name)}</span><span class="concept-act">${i ? `<button type="button" class="btn small" data-act="levelPlay" data-i="${i - 1}">Poprzednia</button>` : ''}<button type="button" class="btn small" data-act="levelPlay" data-i="${i}">Ta wersja</button>${i ? `<button type="button" class="btn small" data-act="levelCmp" data-i="${i}">Porównaj</button>` : ''}</span></div>
+        <p class="syms">${chips}</p><p>${linkify(lv.why, { seen })}</p></div>`;
+    }).join('');
+    return `${listen}<section class="block"><h2>Poziomy</h2><div class="levels-list">${rows}</div><p class="hint">Podkreślone symbole to akordy, które zmieniły się względem poprzedniego poziomu.</p></section>${back}`;
+  }
+  if (l.task === 'create') {
+    const c = l.create;
+    const crit = (c.rounds ? c.rounds.flatMap(r => r.criteria) : c.criteria).filter((x, i, a) => a.indexOf(x) === i);
+    return `${listen}<section class="block"><h2>Zadanie</h2><p>${linkify(c.t, { seen })}</p>${c.melody ? `<p class="concept-act"><button type="button" class="btn" data-act="melodyPlay">Posłuchaj melodii</button></p>` : ''}</section>
+      <section class="block"><h2>Co sprawdzi aplikacja</h2><ul class="crit">${crit.map(t => `<li>${esc(critText(t))}</li>`).join('')}</ul>
+      <p class="hint">To kryteria, które da się zmierzyć z nut. Czy wynik jest piękny – ocenisz sam, odsłuchując swoje nagranie. Przykładowe rozwiązania zobaczysz dopiero po zaliczeniu.</p></section>${back}`;
+  }
+  return '';
+}
+
+const CRIT_PL = {
+  count: (a, b) => b ? `od ${a} do ${b} akordów` : `co najmniej ${a} akordów`, diatonic: () => 'wszystkie akordy z tonacji', startTonic: () => 'pierwszy akord to tonika',
+  endTonic: () => 'ostatni akord to tonika', cadence: () => 'przejście V → I', sevenths: a => `co najmniej ${a} akordy z septymą`, extensions: a => `co najmniej ${a} akordy z rozszerzeniem (9, 11, 13)`,
+  secondary: a => `co najmniej ${a || 1} dominanta wtrącona`, tritone: a => `co najmniej ${a || 1} substytut trytonowy`, outside: a => `co najmniej ${a || 1} akord spoza tonacji`,
+  distinct: a => `co najmniej ${a} różnych akordów`, smooth: a => `żaden głos nie skacze dalej niż o ${a} półtony`, rootless: a => `co najmniej ${a} akordy bez prymy w basie`,
+  melody: () => 'każdy akord zawiera swoją nutę melodii', keys251: a => `ii–V–I w co najmniej ${a} tonacjach`, rootBassAll: () => 'w każdym akordzie pryma w basie',
+  contrast: () => 'refren zaczyna się od innej funkcji niż zwrotka', cadenceAny: () => 'dojście do toniki (V → I albo substytut)', colorful: a => `co najmniej ${a} akordy z techniki reharmonizacji (dominanta wtrącona, substytut, akord spoza tonacji)`,
+};
+function critText(t) { const [k, a, b] = t.split(':'); return (CRIT_PL[k] || (() => t))(a, b); }
+
+// ── 03/04 dla lekcji otwartych ──
+function openTaskHtml() {
+  const l = LESSONS[L.id];
+  const isCheck = L.stage === 'check';
+  if (L.phase === 'summary' && isCheck) return summaryHtml();
+  if (!isCheck && L.exerciseDone) return `<p class="feedback ok">${esc(L.msg || 'Ćwiczenie zaliczone')}</p><div class="stage-next"><button type="button" class="btn ghost" data-act="exAgain">Powtórz ćwiczenie</button><button type="button" class="btn primary large" data-act="stage" data-s="check">Sprawdź się</button></div>`;
+  if (l.task === 'ear') return earTaskHtml(isCheck);
+  if (l.task === 'explore') return exploreTaskHtml(isCheck);
+  if (l.task === 'create') return createTaskHtml(isCheck);
+  return '';
+}
+
+function openStart() {
+  const l = LESSONS[L.id];
+  const isCheck = L.stage === 'check';
+  if (l.task === 'ear') {
+    const rounds = l.ear.rounds || 6;
+    L.T = { kind: 'ear', round: 0, rounds, ok: 0, want: null, last: null, check: isCheck };
+  } else if (l.task === 'explore') {
+    const goals = isCheck ? K.shuffle(l.explore.goals) : l.explore.goals.slice();
+    L.T = { kind: 'explore', goals, gi: 0, last: null, results: [], free: [], check: isCheck };
+  } else if (l.task === 'create') {
+    const c = l.create;
+    const round = c.rounds ? (isCheck ? c.rounds[Math.min(2, c.rounds.length - 1)] : c.rounds[L.phase === 'memory' ? 1 : 0]) : null;
+    L.T = { kind: 'create', chords: [], criteria: round ? round.criteria : c.criteria, roundName: round ? round.name : '', done: false, check: isCheck };
+  }
+  capture.reset();
+}
+
+// ear: odtwarzanie bez podświetlania klawiszy
+function earTaskHtml(isCheck) {
+  const l = LESSONS[L.id], T = L.T, E = l.ear;
+  if (T.round >= T.rounds) {
+    const need = Math.ceil(T.rounds * (isCheck ? 0.7 : 0.6));
+    const ok = T.ok >= need;
+    return `<p class="round">${isCheck ? 'Sprawdzian' : 'Ćwiczenie'} · słuch</p><p class="big-sym small">${T.ok} / ${T.rounds}</p>
+      <p class="feedback ${ok ? 'ok' : 'bad'}">${ok ? 'Zaliczone' : `Do zaliczenia potrzeba ${need}. Wróć do przykładu, posłuchaj brzmień jeszcze raz i spróbuj ponownie`}</p>
+      <div class="stage-next"><button type="button" class="btn ghost" data-act="openRestart">Jeszcze raz</button>${ok ? `<button type="button" class="btn primary large" data-act="openPass">${isCheck ? 'Podsumowanie' : 'Dalej'}</button>` : `<button type="button" class="btn" data-act="stage" data-s="example">Wróć do przykładu</button>`}</div>`;
+  }
+  return `<p class="round">${isCheck ? 'Sprawdzian' : 'Ćwiczenie'} · runda ${T.round + 1} z ${T.rounds} · poprawnie: ${T.ok}</p>
+    <div class="big-task"><p class="big-label">${esc(E.q)}</p><p><button type="button" class="btn primary large" data-act="earGo">${T.want == null ? 'Odtwórz' : 'Odtwórz jeszcze raz'}</button></p></div>
+    <div class="answers">${E.items.map((it, i) => `<button type="button" class="btn answer" data-act="earPick" data-i="${i}">${esc(it.label)}</button>`).join('')}</div>
+    <p class="feedback ${T.last ? (T.last.ok ? 'ok' : 'bad') : ''}" role="status">${T.last ? (T.last.ok ? 'Tak' : `To było: ${esc(E.items[T.last.want].label)}`) : 'Klawisze się nie podświetlają – odpowiedz po samym brzmieniu.'}</p>
+    ${!isCheck && T.last && !T.last.ok ? `<p class="concept-act"><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.want}">Posłuchaj: ${esc(E.items[T.last.want].label)}</button><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.got}">Posłuchaj: ${esc(E.items[T.last.got].label)}</button></p>` : ''}`;
+}
+function earGo() {
+  const l = LESSONS[L.id], T = L.T, E = l.ear;
+  if (J.playing || rhythmPat) { toast('Najpierw zatrzymaj podkład'); return; }
+  if (T.want == null) {
+    T.want = Math.floor(Math.random() * E.items.length);
+    const it = E.items[T.want];
+    T.n = it.n[Math.floor(Math.random() * it.n.length)];
+    T.k = E.transpose ? Math.floor(Math.random() * 12) : 0;
+    T.swing = it.swing || 0.5;
+  }
+  playDemo(kframes(T.n, T.k), { melodic: E.melodic || T.n.split('|').length > 1, swing: T.swing, hidden: true, quiet: true, bpm: E.rhythmic ? 120 : null });
+  renderTaskOnly();
+}
+function earPick(i) {
+  const T = L.T;
+  if (T.want == null) { toast('Najpierw odtwórz'); return; }
+  const ok = i === T.want;
+  T.last = { ok, want: T.want, got: i };
+  if (ok) T.ok++;
+  T.round++; T.want = null;
+  C.recordAttempt(P, L.id, { phase: 'ear', key: 0, ok, errors: ok ? 0 : 1, hints: !T.check });
+  savePos(); save();
+  renderTaskOnly();
+}
+
+// explore: cele z wieloma poprawnymi odpowiedziami + wolna droga
+function exploreTaskHtml(isCheck) {
+  const l = LESSONS[L.id], T = L.T, E = l.explore;
+  const res = T.last ? `<div class="analysis ${T.last.ok ? 'ok' : 'bad'}"><p class="feedback ${T.last.ok ? 'ok' : 'bad'}">${T.last.ok ? 'Cel osiągnięty' : 'Ten akord nie spełnia celu'} – ${esc(T.last.why)}</p>${analysisHtml(T.last.cur, T.last.prev)}</div>` : '';
+  if (T.gi >= T.goals.length) {
+    return `<p class="round">${isCheck ? 'Sprawdzian' : 'Ćwiczenie'} · wszystkie cele osiągnięte</p>${res}
+      <section class="block"><h2>Wolna droga</h2><p>Graj dalej dowolne akordy – przy każdym zobaczysz, co się zmieniło względem poprzedniego. Nie ma tu złych odpowiedzi.</p>${freeChainHtml()}</section>
+      <div class="stage-next"><button type="button" class="btn ghost" data-act="freeClear">Wyczyść wolną drogę</button><button type="button" class="btn primary large" data-act="openPass">${isCheck ? 'Podsumowanie' : 'Dalej'}</button></div>`;
+  }
+  const g = T.goals[T.gi];
+  return `<p class="round">${isCheck ? 'Sprawdzian · bez podpowiedzi' : 'Ćwiczenie'} · cel ${T.gi + 1} z ${T.goals.length}</p>
+    <div class="big-task"><p class="big-label">Punkt wyjścia: <b>${esc(E.start.sym)}</b> <button type="button" class="btn small" data-act="startPlay">Posłuchaj</button></p><p class="goal-text">${linkify(g.t)}</p>
+    ${!isCheck && g.hint ? `<details class="hintbox"><summary>Podpowiedź</summary><p>${esc(g.hint)}</p></details>` : ''}</div>
+    ${res}<p class="hint">Zagraj akord i puść klawisze – aplikacja go rozpozna i opisze skutki Twojego wyboru.</p>
+    ${T.lastNotes ? `<p class="concept-act"><button type="button" class="btn small" data-act="hearMine">Posłuchaj: punkt wyjścia → mój akord</button></p>` : ''}`;
+}
+function analysisHtml(cur, prev) {
+  if (!cur || !cur.chord) return '<p class="hint">Nie rozpoznano akordu – zagraj co najmniej trzy różne dźwięki naraz.</p>';
+  const rows = [`<b>${esc(cur.sym)}</b> · w tonacji: ${esc(cur.roman)}${cur.outside.length ? ` · dźwięki spoza tonacji: ${cur.outside.map(p => fmt(defaultSpell(p, pref0()))).join(', ')}` : ''}`];
+  if (prev && prev.chord) {
+    const cm = K.common(prev.notes, cur.notes).map(p => fmt(defaultSpell(p, pref0())));
+    const mv = K.movement(prev.notes, cur.notes);
+    rows.push(`wspólne z ${esc(prev.sym)}: ${cm.length ? cm.join(', ') : 'brak'} · największy ruch górnych głosów: ${mv.max} półt. (bas osobno)`);
+    rows.push(`napięcie: ${K.TENSION_PL[K.tension(prev)]} → ${K.TENSION_PL[K.tension(cur)]}`);
+  }
+  if (cur.dominant) { const t = pc(cur.rootPc + 5); rows.push(`To dominanta – najczęściej prowadzi do akordu na ${fmt(defaultSpell(t, pref0()))} (kwintę niżej), np. ${fmt(defaultSpell(t, pref0()))}maj7 albo ${fmt(defaultSpell(t, pref0()))}m7. Substytutem byłby akord półton niżej.`); }
+  else if (cur.func === 'T') rows.push('Akord z rodziny toniki – daje poczucie spokoju. Dalej możesz pójść do subdominanty (ii, IV) albo zbudować napięcie dominantą.');
+  else if (cur.func === 'S') rows.push('Akord subdominanty – oddala od domu. Naturalny następny krok: dominanta (V7) albo powrót do toniki.');
+  return `<ul class="analysis-list">${rows.map(r => `<li>${r}</li>`).join('')}</ul>`;
+}
+function freeChainHtml() {
+  const T = L.T;
+  if (!T.free.length) return '<p class="hint">Zagraj pierwszy akord.</p>';
+  return `<ol class="chain">${T.free.map((c, i) => `<li><div class="chain-sym">${esc(c.sym)}<span class="mono">${esc(c.roman || '')}</span></div>${i ? analysisHtml(c, T.free[i - 1]) : ''}</li>`).join('')}</ol>`;
+}
+function exploreChord(notes) {
+  const l = LESSONS[L.id], T = L.T;
+  const start = K.analyze(kframes(l.explore.start.n, 0)[0], 0);
+  const cur = K.analyze(notes, 0);
+  if (T.gi >= T.goals.length) {
+    T.free.push(cur); if (T.free.length > 8) T.free.shift();
+    renderTaskOnly(); return;
+  }
+  const g = T.goals[T.gi];
+  let ok = true; const why = [];
+  for (const t of g.test.split('&')) { const r = goalCheck(t, cur, start); ok = ok && r.ok; why.push(r.why); }
+  if (!cur.chord) ok = false;
+  T.last = { ok, why: why.join(' · '), cur, prev: start };
+  T.lastNotes = notes;
+  C.recordAttempt(P, L.id, { phase: 'explore', key: 0, ok, errors: ok ? 0 : 1, hints: !T.check });
+  if (ok) T.gi++;
+  savePos(); save();
+  renderTaskOnly();
+}
+// testy dodatkowe (uzupełnienie kinds.goalCheck)
+function goalCheck(t, cur, prev) {
+  const [k, a] = t.split(':');
+  const n = +a;
+  switch (k) {
+    case 'commonExactly': { const c = K.common(prev.notes, cur.notes).length; return { ok: c === n, why: `wspólne dźwięki: ${c}` }; }
+    case 'hasPc': return { ok: cur.pcs.includes(n), why: cur.pcs.includes(n) ? 'nuta melodii jest w akordzie' : 'brak nuty melodii w akordzie' };
+    case 'notDeg': return { ok: cur.chord && cur.deg !== n, why: cur.chord ? `stopień: ${cur.roman}` : 'nie rozpoznano akordu' };
+    case 'rootBass': return { ok: cur.chord && cur.bassIsRoot, why: cur.chord && cur.bassIsRoot ? 'pryma w basie' : 'w basie nie ma prymy' };
+    case 'rootless': return { ok: cur.chord && !cur.bassIsRoot, why: cur.chord && !cur.bassIsRoot ? 'bez prymy w basie' : 'pryma jest w basie' };
+    case 'below': return { ok: Math.max(...cur.notes) < n, why: Math.max(...cur.notes) < n ? 'cały akord poniżej środkowego C' : 'najwyższy dźwięk jest za wysoko' };
+    case 'spread': { const s = cur.notes.length > 1 ? cur.notes[1] - cur.notes[0] : 0; return { ok: s >= n, why: `odstęp basu od reszty: ${s} półt.` }; }
+    case 'light': return { ok: cur.chord && /sus|add9|6\/9/.test(cur.q), why: cur.chord ? `rodzaj: ${cur.q || 'dur'}` : 'nie rozpoznano akordu' };
+    case 'extension': return { ok: cur.chord && K.hasExtension(cur.q), why: cur.chord && K.hasExtension(cur.q) ? 'akord ma rozszerzenie' : 'brak 9, 11 lub 13' };
+    case 'minor': return K.goalCheck('minor', cur, prev, 0);
+    default: return K.goalCheck(t, cur, prev, 0);
+  }
+}
+
+// create: projekt twórczy – zbieranie akordów, kryteria mierzalne, odsłuch
+function createKey() {
+  const l = LESSONS[L.id], T = L.T;
+  if (l.create.anyKey) { const ch = T.chords.filter(c => c.chord); return ch.length ? ch.at(-1).rootPc : 0; }
+  return L.k;
+}
+function createEval() {
+  const l = LESSONS[L.id], T = L.T;
+  const keyPc = createKey();
+  const chords = T.chords.map(c => K.analyze(c.notes, keyPc));
+  const res = K.criteria(T.criteria.filter(t => !['rootBassAll', 'contrast', 'cadenceAny', 'colorful'].includes(t.split(':')[0])), chords, keyPc, { melody: l.create.melody });
+  const ch = chords.filter(c => c.chord);
+  for (const t of T.criteria) {
+    const [k, a] = t.split(':');
+    if (k === 'rootBassAll') { const bad = ch.filter(c => !c.bassIsRoot).length; res.push({ test: t, ok: ch.length > 0 && !bad, info: bad ? `bez prymy w basie: ${bad}` : 'pryma w basie wszędzie' }); }
+    if (k === 'contrast') { const v = ch.slice(0, 4), r = ch.slice(4, 8); const ok = v.length === 4 && r.length >= 1 && v[0].func !== r[0].func; res.push({ test: t, ok, info: v.length === 4 && r.length ? `zwrotka: ${v[0].roman} (${v[0].func}), refren: ${r[0].roman} (${r[0].func})` : 'zagraj 4 + 4 akordy' }); }
+    if (k === 'cadenceAny') { const ok = ch.some((c, j) => j > 0 && (K.resolvesTo(ch[j - 1], c) || K.tritoneTo(ch[j - 1], c)) && c.rootPc === ch.at(-1).rootPc); res.push({ test: t, ok, info: ok ? 'jest dojście do toniki' : 'brak dominanty prowadzącej do ostatniego akordu' }); }
+    if (k === 'colorful') { const n = ch.filter((c, j) => !c.diatonic || (j < ch.length - 1 && (K.resolvesTo(c, ch[j + 1]) && ch[j + 1].deg !== 0 || K.tritoneTo(c, ch[j + 1])))).length; res.push({ test: t, ok: n >= (+a || 1), info: `akordy z techniki reharmonizacji: ${n}` }); }
+  }
+  // kolejność kryteriów jak w lekcji
+  return T.criteria.map(t => res.find(r => r.test === t)).filter(Boolean).map(r => ({ ...r, keyPc }));
+}
+function createTaskHtml(isCheck) {
+  const l = LESSONS[L.id], T = L.T, c = l.create;
+  const ev = createEval();
+  const allOk = ev.length && ev.every(r => r.ok);
+  const keyPc = createKey();
+  const list = T.chords.map((ch, i) => { const a = K.analyze(ch.notes, keyPc); return `<li><span class="chain-sym">${esc(a.sym)}</span><span class="mono">${esc(a.roman || '')}</span>${c.melody && c.melody[i] != null ? `<span class="hint">melodia: ${esc(fmt(defaultSpell(c.melody[i] + (c.anyKey ? 0 : L.k), keyInfo(L.k).pref)))}</span>` : ''}</li>`; }).join('');
+  return `<p class="round">${isCheck ? 'Sprawdzian' : 'Projekt'}${T.roundName ? ` · ${esc(T.roundName)}` : ''}${!c.anyKey ? ` · tonacja ${keyName(L.k)}` : ' · dowolna tonacja'}</p>
+    <div class="big-task"><p class="goal-text">${linkify(c.t)}</p>${c.melody ? `<p class="concept-act"><button type="button" class="btn small" data-act="melodyPlay">Posłuchaj melodii</button></p>` : ''}</div>
+    <div class="create-grid"><div><h2>Twoje akordy</h2>${T.chords.length ? `<ol class="captured">${list}</ol>` : '<p class="hint">Zagraj akord i puść wszystkie klawisze – zapisze się tutaj.</p>'}
+      <p class="concept-act"><button type="button" class="btn small" data-act="mineReplay" ${T.chords.length ? '' : 'disabled'}>Odsłuchaj mój pomysł</button><button type="button" class="btn small ghost" data-act="mineUndo" ${T.chords.length ? '' : 'disabled'}>Cofnij ostatni</button><button type="button" class="btn small ghost" data-act="mineClear" ${T.chords.length ? '' : 'disabled'}>Wyczyść</button></p></div>
+      <div><h2>Kryteria</h2><ul class="crit live">${ev.map(r => `<li class="${r.ok ? 'ok' : ''}">${r.ok ? ICONS.check : ICONS.circle}<span>${esc(critText(r.test))}<br><small>${esc(r.info)}</small></span></li>`).join('')}</ul></div></div>
+    ${allOk ? `<p class="feedback ok">Wszystkie kryteria spełnione. Odsłuchaj swój pomysł, a potem porównaj go z przykładami.</p>
+      <section class="block"><h2>Przykładowe rozwiązania</h2><div class="paths">${c.examples.map((e, i) => `<div class="path-head"><span>${esc(e.name)}</span><button type="button" class="btn small" data-act="examplePlay" data-i="${i}">Posłuchaj</button></div>`).join('')}</div></section>
+      <div class="stage-next"><button type="button" class="btn primary large" data-act="openPass">${isCheck ? 'Podsumowanie' : 'Zalicz i przejdź dalej'}</button></div>` : ''}`;
+}
+function createChord(notes) {
+  const T = L.T;
+  T.chords.push({ notes });
+  if (T.chords.length > 16) T.chords.shift();
+  savePos(); save();
+  renderTaskOnly();
+}
+
+// zaliczenie etapu lekcji otwartej: ćwiczenie = fazy guided + memory, sprawdzian = transpose (lekcja zaliczona)
+function openPass() {
+  const l = LESSONS[L.id];
+  const now = Date.now();
+  if (L.stage === 'exercise') {
+    if (l.task === 'create' && l.create.rounds && L.phase === 'guided') {
+      C.recordAttempt(P, L.id, { phase: 'guided', key: L.k, ok: true, hints: true, now });
+      L.phase = 'memory'; openStart(); L.msg = ''; save(); render(); return;
+    }
+    C.recordAttempt(P, L.id, { phase: 'guided', key: L.k, ok: true, hints: true, now });
+    C.recordAttempt(P, L.id, { phase: 'memory', key: L.k, ok: true, hints: false, now });
+    L.phase = 'memory'; L.exerciseDone = true; L.msg = 'Ćwiczenie zaliczone. Teraz sprawdź się – bez podpowiedzi';
+  } else if (L.stage === 'check') {
+    const was = C.isDone(P, L.id);
+    C.recordAttempt(P, L.id, { phase: 'transpose', key: L.k, ok: true, errors: 0, hints: false, now });
+    L.justCompleted = !was && C.isDone(P, L.id);
+    L.checkErrors = 0;
+    L.phase = 'summary';
+    if (L.daily) dailyItemDone();
+  }
+  C.markDay(P, 0);
+  savePos(); save(); render();
+}
+
+const capture = new K.Capture(notes => {
+  if (!L || !L.T || view !== 'learn') return;
+  if (L.T.kind === 'explore') exploreChord(notes);
+  else if (L.T.kind === 'create') createChord(notes);
+});
+const openActive = () => L && view === 'learn' && L.T && (L.stage === 'exercise' || L.stage === 'check') && !L.exerciseDone && L.phase !== 'summary';
+
+// miejsce w lekcji – do „Kontynuuj naukę” i synchronizacji między urządzeniami
+function savePos() {
+  if (!L || L.mode !== 'lesson') return;
+  P.pos = { key: LESSONS[L.id].key, stage: L.stage, phase: L.phase, step: L.pos, k: L.k, baseK: L.baseK ?? L.k, round: L.T ? (L.T.round ?? L.T.gi ?? L.T.chords?.length ?? 0) : 0, at: Date.now() };
+}
+
+// ───────────── konto, synchronizacja, ekran startowy ─────────────
+// Każde konto ma osobny zapis na tym urządzeniu (P.owner). Gość ma swój. Nic się nie miesza.
+const SLOT = uid => (uid ? 'bh-acc:' + uid : 'bh-guest');
+function stashActive() { try { localStorage.setItem(SLOT(P.owner || null), JSON.stringify(P)); } catch {} }
+function loadSlot(uid) {
+  try { const t = localStorage.getItem(SLOT(uid)); if (t) { const p = C.loadStored(t); p.owner = uid || null; return p; } } catch {}
+  const p = C.emptyProgress(); p.owner = uid || null; if (uid) p.profile = structuredClone(P.profile); return p;
+}
+function saveLocalOnly() {
+  P.updatedAt = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { api.saveState(JSON.stringify(P), JSON.stringify(S)).catch(e => toast('Nie udało się zapisać: ' + e)); stashActive(); }, 400);
+}
+const hasProgress = p => Object.values(p?.lessons || {}).some(s => s.done || s.n || Object.keys(s.phases || {}).length);
+const countDone = p => Object.values(p?.lessons || {}).filter(s => s.done).length;
+
+function syncLabel() {
+  if (!sync.cloud.configured) return { cls: 'off', text: 'Tryb gościa' };
+  if (!sync.cloud.user) return { cls: 'off', text: 'Zaloguj się' };
+  return { synced: { cls: 'ok', text: 'Zsynchronizowano' }, saving: { cls: 'busy', text: 'Zapisywanie…' }, offline: { cls: 'warn', text: 'Tryb offline – zapisano lokalnie' }, error: { cls: 'bad', text: 'Problem z synchronizacją – spróbuj ponownie' }, local: { cls: 'busy', text: 'Łączenie…' }, signedout: { cls: 'off', text: 'Zaloguj się' } }[sync.cloud.status] || { cls: 'off', text: '' };
+}
+function renderSyncBadge() {
+  const b = $('accountBtn'); if (!b) return;
+  const s = syncLabel();
+  const name = sync.cloud.user ? sync.displayName(sync.cloud.user) : 'Konto';
+  b.innerHTML = `<span class="sdot ${s.cls}" aria-hidden="true"></span><span class="acc-name">${esc(name)}</span>`;
+  b.title = s.text + (sync.cloud.error ? ` (${sync.cloud.error})` : '');
+  b.setAttribute('aria-label', `Konto: ${name}. ${s.text}`);
+  if (view === 'home' && $('homeSync')) $('homeSync').innerHTML = homeSyncHtml();
+}
+function homeSyncHtml() {
+  const s = syncLabel();
+  const last = sync.cloud.lastSync ? ` · ostatnio ${relTime(sync.cloud.lastSync)}` : '';
+  return `<span class="sdot ${s.cls}"></span>${esc(s.text)}${sync.cloud.user ? esc(last) : ''}${sync.cloud.status === 'error' ? ' <button type="button" class="btn small" data-act="syncRetry">Spróbuj ponownie</button>' : ''}`;
+}
+
+function relTime(t) {
+  const d = new Date(t), now = new Date();
+  const hm = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / C.DAY);
+  if (days === 0) return `dziś o ${hm}`;
+  if (days === 1) return `wczoraj o ${hm}`;
+  if (days < 7) return `${days} dni temu`;
+  return d.toLocaleDateString('pl-PL');
+}
+
+async function onAuthChange({ event, user, error }) {
+  if (event === 'ERROR') { toast(error, 5000); return; }
+  if (event === 'PASSWORD_RECOVERY') { accountDialog('newpass'); return; }
+  const uid = user?.id || null;
+  if ((P.owner || null) === uid) { if (uid) { sync.startTimers(); sync.syncNow(); } renderSyncBadge(); return; }
+  // zmiana konta na tym urządzeniu: odłóż bieżący zapis, wczytaj zapis właściwego konta
+  stopAll();
+  const guest = !P.owner ? P : null;
+  stashActive();
+  P = loadSlot(uid);
+  L = null; parkedL = null;
+  saveLocalOnly();
+  if (uid) {
+    sync.startTimers();
+    // pierwsze logowanie na tym urządzeniu: zaproponuj przeniesienie postępu gościa
+    let offered = false; try { offered = !!localStorage.getItem('bh-migrated:' + uid); } catch {}
+    if (guest && hasProgress(guest) && !offered) {
+      let remote = null; try { remote = (await sync.pull()).doc; } catch {}
+      migrateDialog(guest, remote, uid);
+    } else sync.syncNow();
+  }
+  renderSyncBadge();
+  openHome();
+}
+
+function migrateDialog(guest, remote, uid) {
+  const g = countDone(guest), r = countDone(remote);
+  const m = modal(`<div class="tag">Konto</div><h1>Przenieść postęp na konto?</h1>
+    <p>Na tym urządzeniu jest postęp z nauki bez konta: <b>${g}</b> ${g === 1 ? 'zaliczona lekcja' : 'zaliczonych lekcji'}.${remote ? ` Na koncie w chmurze jest już <b>${r}</b>.` : ''}</p>
+    <p>${remote ? 'Jeśli przeniesiesz, oba zapisy zostaną połączone: każda zaliczona lekcja zostaje zaliczona, a miejsce nauki będzie to, w którym uczyłeś się ostatnio. Nic nie zostanie usunięte.' : 'Postęp zostanie zapisany na koncie i będzie dostępny na każdym urządzeniu.'}</p>
+    <p class="hint">Postęp gościa zostaje też na tym komputerze – po wylogowaniu wrócisz do niego.</p>
+    <div class="btns"><button type="button" class="cta" id="migYes">Przenieś i połącz</button><button type="button" id="migNo">Nie, zacznij od zapisu z konta</button></div>`);
+  const done = merge => {
+    try { localStorage.setItem('bh-migrated:' + uid, '1'); } catch {}
+    if (merge) { const mine = structuredClone(guest); mine.owner = uid; P = mergeProgress(P, mine); P.owner = uid; saveLocalOnly(); }
+    m.close(); sync.syncNow(); openHome();
+  };
+  $('migYes').onclick = () => done(true);
+  $('migNo').onclick = () => done(false);
+}
+
+function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
+  if (mode === 'profile') { m_close(); openProfile(); return; }
+  if (!sync.cloud.configured) {
+    modal(`<div class="tag">Konto</div><h1>Konta są wyłączone w tej wersji</h1>
+      <p>Ta kopia aplikacji nie ma skonfigurowanego serwera kont, więc postęp zapisuje się tylko na tym komputerze (tryb gościa).</p>
+      <p class="hint">Instrukcja uruchomienia kont i synchronizacji jest w pliku docs/KONTA.md.</p><div class="btns"><button data-close>Zamknij</button></div>`);
+    return;
+  }
+  const field = (id, label, type = 'text', ac = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="${ac}" required>`;
+  const views = {
+    login: `<h1>Zaloguj się</h1><p class="plain">Postęp będzie się zapisywał automatycznie i synchronizował między Twoimi komputerami.</p>
+      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło', 'password', 'current-password')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doLogin">Zaloguj</button><button type="button" data-acc="google">Zaloguj przez Google</button></div>
+      <p class="row"><button type="button" class="btn ghost small" data-acc="toRegister">Nie mam konta – załóż</button><button type="button" class="btn ghost small" data-acc="toReset">Nie pamiętam hasła</button></p>`,
+    register: `<h1>Załóż konto</h1>
+      <div class="form">${field('aName', 'Imię')}${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło (min. 8 znaków)', 'password', 'new-password')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doRegister">Załóż konto</button><button type="button" data-acc="google">Załóż przez Google</button></div>
+      <p class="row"><button type="button" class="btn ghost small" data-acc="toLogin">Mam już konto</button></p>`,
+    reset: `<h1>Odzyskiwanie hasła</h1><p class="plain">Wyślemy na Twój e-mail jednorazowy kod. Wpiszesz go tutaj razem z nowym hasłem.</p>
+      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doResetStart">Wyślij kod</button><button type="button" data-acc="toLogin">Wróć</button></div>`,
+    resetCode: `<h1>Ustaw nowe hasło</h1><p class="plain">Wpisz kod z e-maila i nowe hasło.</p>
+      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aCode', 'Kod z e-maila', 'text', 'one-time-code')}${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doResetFinish">Zmień hasło i zaloguj</button><button type="button" data-acc="toLogin">Wróć</button></div>`,
+    newpass: `<h1>Ustaw nowe hasło</h1><div class="form">${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doNewPass">Zapisz hasło</button></div>`,
+  };
+  const m = modal(`<div class="tag">Konto Blue Hour</div>${views[mode]}<p class="feedback ${msg && /^!/.test(msg) ? 'bad' : 'ok'}" id="accMsg">${esc(msg.replace(/^!/, ''))}</p><div class="btns"><button data-close>Zamknij</button></div>`);
+  const val = id => ($(id)?.value || '').trim();
+  const say = (t, bad = false) => { const e = $('accMsg'); if (e) { e.textContent = t; e.className = 'feedback ' + (bad ? 'bad' : 'ok'); } };
+  const busy = async (fn) => { m.querySelectorAll('button').forEach(b => b.disabled = true); try { await fn(); } catch (e) { say(e.message, true); } finally { m.querySelectorAll('button').forEach(b => b.disabled = false); } };
+  m.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+    const a = b.dataset.acc;
+    if (a === 'toRegister') return accountDialog('register');
+    if (a === 'toLogin') return accountDialog('login');
+    if (a === 'toReset') return accountDialog('reset');
+    if (a === 'google') return busy(async () => { const r = await sync.signInGoogle(); if (r.external) say('Dokończ logowanie w przeglądarce, która się otworzyła. Potem wróć tutaj.'); });
+    if (a === 'doLogin') return busy(async () => { await sync.signIn(val('aEmail'), $('aPass').value); m.close(); toast('Zalogowano'); });
+    if (a === 'doRegister') return busy(async () => {
+      if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.');
+      const r = await sync.signUp(val('aEmail'), $('aPass').value, val('aName'));
+      if (r.needsConfirm) say('Konto utworzone. Kliknij link w e-mailu, a potem zaloguj się.'); else { m.close(); toast('Konto utworzone'); }
+    });
+    if (a === 'doResetStart') return busy(async () => { const e = val('aEmail'); await sync.resetStart(e); accountDialog('resetCode', 'Kod wysłany. Sprawdź skrzynkę (także spam).'); $('aEmail').value = e; });
+    if (a === 'doResetFinish') return busy(async () => { if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.resetFinish(val('aEmail'), val('aCode'), $('aPass').value); m.close(); toast('Hasło zmienione, zalogowano'); });
+    if (a === 'doNewPass') return busy(async () => { await sync.changePassword($('aPass').value); m.close(); toast('Hasło zmienione'); });
+  });
+}
+function m_close() { if ($('modal').open) $('modal').close(); }
+
+// ── ekran startowy: „Kontynuuj naukę” ──
+function continueInfo() {
+  const pos = P.pos;
+  let l = pos ? LESSONS.find(x => x.key === pos.key) : null;
+  if (!l) l = LESSONS[C.curId(P)];
+  const done = C.isDone(P, l.id) && (!pos || pos.key !== l.key || (pos.stage === 'check' && pos.phase === 'summary'));
+  const g = GROUPS[l.g];
+  let detail = '';
+  if (pos && pos.key === l.key && !done) {
+    const stageName = { theory: 'Teoria', example: 'Przykład', exercise: 'Ćwiczenie', check: 'Sprawdź się' }[pos.stage] || '';
+    if ((pos.stage === 'exercise' || pos.stage === 'check') && l.task === 'play' && l.seq.length) detail = `${stageName} · krok ${Math.min(pos.step + 1, l.seq.length)} z ${l.seq.length}${pos.stage === 'exercise' ? ` · runda ${pos.phase === 'memory' ? 2 : 1} z 2` : ''}`;
+    else if (pos.stage === 'exercise' || pos.stage === 'check') detail = `${stageName}${l.task === 'explore' ? ` · cel ${(pos.round || 0) + 1} z ${l.explore.goals.length}` : l.task === 'ear' ? ` · runda ${(pos.round || 0) + 1} z ${l.ear.rounds || 6}` : ''}`;
+    else detail = stageName;
+  }
+  if (done) {
+    const n = C.nextLesson(P);
+    if (n.type === 'lesson') { const nl = LESSONS[n.id]; return { l: nl, g: GROUPS[nl.g], next: true, detail: 'Nowa lekcja', at: pos?.at, resume: false }; }
+    if (n.type === 'exam') return { exam: n.g, g: GROUPS[n.g], next: true, at: pos?.at };
+  }
+  return { l, g, detail, at: pos?.at, resume: !!pos && pos.key === l.key };
+}
+function streak() {
+  const days = new Set(Object.keys(P.days));
+  let cur = 0; const d = new Date();
+  if (!days.has(d.toLocaleDateString('sv-SE'))) d.setDate(d.getDate() - 1);
+  while (days.has(d.toLocaleDateString('sv-SE'))) { cur++; d.setDate(d.getDate() - 1); }
+  let best = 0, run = 0, prev = null;
+  for (const k of [...days].sort()) { const t = new Date(k).getTime(); run = prev && t - prev <= C.DAY * 1.5 ? run + 1 : 1; best = Math.max(best, run); prev = t; }
+  return { cur, best };
+}
+const totalMinutes = () => Math.round((P.stats?.sessions || []).reduce((s, x) => s + (x.minutes || 0), 0));
+function openHome() { stopAll(); parkLesson(); view = 'home'; document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === 'home')); render(); main.scrollTop = 0; }
+function renderHome() {
+  const user = sync.cloud.user;
+  const h = new Date().getHours();
+  const hello = h < 5 ? 'Dobry wieczór' : h < 18 ? 'Dzień dobry' : 'Dobry wieczór';
+  const name = user ? sync.displayName(user) : '';
+  const c = continueInfo();
+  const done = LESSONS.filter(l => C.isDone(P, l.id)).length;
+  const due = C.due(P).length;
+  const st = streak();
+  const card = c.exam != null
+    ? `<p class="meta mono">Moduł ${String(c.g.id + 1).padStart(2, '0')} · ${esc(c.g.t)}</p><h2 class="cont-title">Egzamin modułu</h2><p class="cont-detail">Wszystkie lekcje zaliczone – czas na egzamin</p>
+       <button type="button" class="btn primary large" data-act="exam" data-g="${c.g.id}">Przejdź do egzaminu</button>`
+    : `<p class="meta mono">Moduł ${String(c.g.id + 1).padStart(2, '0')} · ${esc(c.g.t)}</p><h2 class="cont-title">Lekcja ${c.g.id + 1}.${c.g.ids.indexOf(c.l.id) + 1} · ${esc(c.l.title)}</h2>
+       ${c.detail ? `<p class="cont-detail">${esc(c.detail)}</p>` : ''}${c.at ? `<p class="hint">Ostatnia aktywność ${relTime(c.at)}</p>` : ''}
+       <button type="button" class="btn primary large" data-act="continue" data-id="${c.l.id}" data-resume="${c.resume ? 1 : 0}">${c.next ? 'Zacznij następną lekcję' : 'Kontynuuj naukę'}</button>`;
+  main.innerHTML = `<article class="home">
+    <p class="home-hello">${hello}${name ? `, ${esc(name)}` : ''}</p>
+    <section class="cont">${card}</section>
+    <section class="home-stats">
+      <div class="stat"><b>${done}<small>/${LESSONS.length}</small></b>lekcji zaliczonych</div>
+      <div class="stat"><b>${st.cur}</b>${st.cur === 1 ? 'dzień' : 'dni'} z rzędu · najdłużej ${st.best}</div>
+      <div class="stat"><b>${totalMinutes()}</b>minut nauki</div>
+      <div class="stat"><b>${due}</b>${due === 1 ? 'lekcja czeka' : 'lekcji czeka'} na powtórkę</div>
+    </section>
+    <section class="home-more">
+      <button type="button" class="btn" data-act="goDaily">Sesja dnia</button>
+      ${due ? '<button type="button" class="btn" data-act="goDaily">Powtórki</button>' : ''}
+      <button type="button" class="btn ghost" data-act="goCourse">Wszystkie lekcje</button>
+    </section>
+    <p class="home-sync" id="homeSync">${homeSyncHtml()}</p>
+    ${!user && sync.cloud.configured ? `<p class="hint">Załóż konto, żeby postęp zapisywał się w chmurze i był dostępny na każdym komputerze. <button type="button" class="btn small" data-act="openAccount">Zaloguj się lub załóż konto</button></p>` : ''}
+  </article>`;
+}
+
+// ── profil ──
+function openProfile() { stopAll(); parkLesson(); view = 'profile'; document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active')); render(); main.scrollTop = 0; }
+function renderProfile() {
+  const u = sync.cloud.user;
+  const done = LESSONS.filter(l => C.isDone(P, l.id)).length;
+  const st = streak();
+  const reviews = C.due(P).slice(0, 8);
+  const mods = GROUPS.map(g => { const n = g.ids.filter(i => C.isDone(P, i)).length; return `<li><span class="t">${String(g.id + 1).padStart(2, '0')} ${esc(g.t)}</span><span class="bar"><i style="width:${(n / g.ids.length * 100).toFixed(0)}%"></i></span><span class="mono">${n}/${g.ids.length}</span></li>`; }).join('');
+  main.innerHTML = `<article class="profile">
+    <p class="meta mono">${u ? 'Konto' : 'Gość – postęp tylko na tym komputerze'}</p>
+    <h1>${esc(u ? sync.displayName(u) : 'Gość')}</h1>${u ? `<p class="plain">${esc(u.email || '')}</p>` : ''}
+    <section class="home-stats">
+      <div class="stat"><b>${esc(C.levelOf(P).name)}</b>poziom startowy</div>
+      <div class="stat"><b>${Math.round(done / LESSONS.length * 100)}%</b>kursu · ${done} lekcji</div>
+      <div class="stat"><b>${totalMinutes()}</b>minut nauki</div>
+      <div class="stat"><b>${st.cur}</b>dni z rzędu · najdłużej ${st.best}</div>
+    </section>
+    <section class="block"><h2>Postęp w modułach</h2><ul class="mods">${mods}</ul></section>
+    <section class="block"><h2>Do powtórki</h2>${reviews.length ? `<p class="related">${reviews.map(l => `<button type="button" class="lessonlink" data-act="lesson" data-id="${l.id}">${esc(l.title)}</button>`).join('')}</p>` : '<p class="hint">Nic nie czeka na powtórkę.</p>'}</section>
+    <section class="block"><h2>Synchronizacja</h2><p id="homeSync" class="home-sync">${homeSyncHtml()}</p>
+      ${u ? `<p class="hint">Urządzenie: ${esc(sync.cloud.device.slice(0, 8))} · zapis automatyczny po każdym kroku. Ustawienia audio i MIDI, rozmiar klawiatury i opóźnienie są zapisywane osobno na każdym komputerze.</p>` : ''}</section>
+    ${u ? `<section class="block"><h2>Ustawienia konta</h2>
+      <div class="form"><label for="pfName">Imię</label><input id="pfName" type="text" value="${esc(sync.displayName(u))}"><label for="pfPass">Nowe hasło</label><input id="pfPass" type="password" autocomplete="new-password" placeholder="min. 8 znaków"></div>
+      <div class="btns"><button type="button" data-act="pfSave">Zapisz zmiany</button><button type="button" data-act="pfLogout">Wyloguj</button><span class="push"></span><button type="button" class="btn ghost" data-act="pfDelete">Usuń konto</button></div>
+      <p class="feedback" id="pfMsg"></p></section>`
+      : `<div class="btns">${sync.cloud.configured ? '<button type="button" class="cta" data-act="openAccount">Zaloguj się lub załóż konto</button>' : '<p class="hint">Konta nie są skonfigurowane w tej kopii aplikacji (docs/KONTA.md).</p>'}</div>`}
+  </article>`;
+}
+function deleteDialog() {
+  const m = modal(`<div class="tag">Konto</div><h1>Usunąć konto?</h1>
+    <p>Usuniemy konto i cały zapisany w chmurze postęp. Tego nie da się cofnąć. Postęp na tym komputerze zostanie jako zapis gościa.</p>
+    <div class="form"><label for="delConfirm">Wpisz USUŃ</label><input id="delConfirm" type="text"></div>
+    <div class="btns"><button type="button" class="cta" id="delGo" disabled>Usuń konto na stałe</button><button data-close>Anuluj</button></div><p class="feedback bad" id="delMsg"></p>`);
+  $('delConfirm').oninput = e => { $('delGo').disabled = e.target.value.trim().toUpperCase() !== 'USUŃ'; };
+  $('delGo').onclick = async () => {
+    $('delGo').disabled = true;
+    try {
+      const mine = structuredClone(P); mine.owner = null;
+      await sync.deleteAccount();
+      try { localStorage.removeItem(SLOT(sync.cloud.user?.id)); } catch {}
+      // postęp z konta zostaje lokalnie jako gość (połączony z dotychczasowym zapisem gościa)
+      const guest = loadSlot(null);
+      P = mergeProgress(guest, mine); P.owner = null; saveLocalOnly();
+      m.close(); toast('Konto usunięte'); openHome();
+    } catch (e) { $('delMsg').textContent = e.message; $('delGo').disabled = false; }
+  };
+}
+
+// sesje nauki (łączny czas, historia) – liczone tylko, gdy okno jest widoczne
+const SESSION_ID = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())).slice(0, 18);
+function tickSession() {
+  if (document.visibilityState !== 'visible') return;
+  P.stats ||= { attempts: 0, ok: 0, errors: 0, ms: 0, sessions: [] };
+  let s = P.stats.sessions.find(x => x.id === SESSION_ID);
+  if (!s) { s = { id: SESSION_ID, start: Date.now(), end: Date.now(), minutes: 0, device: sync.cloud.device.slice(0, 8) }; P.stats.sessions.push(s); if (P.stats.sessions.length > 300) P.stats.sessions.shift(); }
+  s.end = Date.now(); s.minutes = (s.minutes || 0) + 1;
+}
+
 // ───────────── rytm ─────────────
 let rhythmCapture = null, rhythmPat = null;
 function startRhythm(exam) {
@@ -916,6 +1627,7 @@ function rhythmFinish() {
   }
   L.msg = res.message + (harmonyOk ? '' : ' Sprawdź też dźwięki.');
   L.bad = !ok;
+  if (ok && l.rhythmRequired && ((L.stage === 'exercise' && L.phase === 'memory') || (L.stage === 'check' && L.phase === 'transpose'))) { L.pos = seq().length; save(); phaseDone(); return; }
   const t = (P.techniques['rytm'] ||= { ok: 0, err: 0, clean: 0 });
   if (ok) t.ok++; else t.err++;
   save();
@@ -1331,11 +2043,11 @@ function chooseLevel(first = false) {
   ['pTheory', 'pTempo', 'pTech'].forEach(id => $(id).onchange = e => { P.profile[{ pTheory: 'theory', pTempo: 'tempo', pTech: 'tech' }[id]] = +e.target.value; save(); });
   m.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => {
     const i = +b.dataset.lv;
-    P.profile.level = i; P.profile.chosen = true;
+    P.profile.level = i; P.profile.chosen = true; P.profile.at = Date.now();
     P.bpm = [56, 72, 88, 108][Math.min(3, Math.max(0, P.profile.tempo + i - 1))] || LEVELS[i].tempo;
     save(); m.close();
-    const start = GROUPS[LEVELS[i].start].ids[0];
-    const id = first || !P.lessons[P.current]?.n ? start : P.current;
+    const start = GROUPS[LEVELS[i].startIdx].ids[0];
+    const id = first || !C.st(P, C.curId(P))?.n ? start : C.curId(P);
     openLesson(id);
   });
   $('pTest').onclick = () => placementTest();
@@ -1382,6 +2094,7 @@ async function placementTest() {
   $('tOther').onclick = () => chooseLevel(P.profile.level < 0);
 }
 $('levelBtn').onclick = () => chooseLevel(false);
+$('accountBtn').onclick = () => accountDialog();
 
 // postępy
 $('progressBtn').onclick = () => {
@@ -1469,7 +2182,7 @@ async function openSettings() {
   $('sChan').onchange = e => { S.channel = +e.target.value; api.setMidiChannel(S.channel); save(); };
   $('sMon').onchange = e => { S.monitorExternal = e.target.value === '1'; api.setMonitorExternal(S.monitorExternal); save(); };
   m.querySelectorAll('[data-gain]').forEach(r => r.oninput = () => { S.gains[r.dataset.gain] = r.value / 100; api.setGain(r.dataset.gain, S.gains[r.dataset.gain]); if (r.dataset.gain === 'instrument') $('volInst').value = r.value; save(); });
-  $('sNames').onchange = e => { S.polishNames = e.target.value === '1'; setPolishNames(S.polishNames); save(); render(); };
+  $('sNames').onchange = e => { S.polishNames = e.target.value === '1'; setPolishNames(S.polishNames); P.prefs = { ...(P.prefs || {}), polishNames: S.polishNames, at: Date.now() }; save(); render(); };
   $('sHide').onchange = e => { S.hideReadoutInExam = e.target.checked; save(); };
   $('sCal').onclick = () => { m.close(); calibrate(); };
   const tick = async () => { if (!m.open || !$('sStats')) return; const s = await api.audioStatus(); const el = $('sStats'); if (!el) return; el.textContent = statsText(s); setTimeout(tick, 500); };
@@ -1589,6 +2302,26 @@ async function boot() {
       try { P = C.loadStored(st.progress); } catch (e) { toast('Plik postępu uszkodzony – zaczynam od kopii zapasowej lub od nowa. ' + e.message, 8000); await api.backupState('uszkodzony'); }
     }
   } catch (e) { console.warn(e); }
+  // konto zapamiętane na tym urządzeniu: wczytaj zapis właściwego konta (albo gościa)
+  sync.initCloud({
+    getProgress: () => P,
+    setProgress: (merged, report) => {
+      P = merged; P.owner = sync.cloud.user?.id || null; saveLocalOnly();
+      if (P.prefs && typeof P.prefs.polishNames === 'boolean' && P.prefs.polishNames !== S.polishNames) { S.polishNames = P.prefs.polishNames; setPolishNames(S.polishNames); }
+      if (report?.fromOther) toast(`Zsynchronizowano: ${report.fromOther} ${report.fromOther === 1 ? 'lekcja' : 'lekcji'} z innego urządzenia`);
+      if (view === 'home' || view === 'profile' || (view === 'learn' && L && (L.stage === 'theory' || L.stage === 'example'))) render(); else renderSide();
+    },
+    onStatus: () => renderSyncBadge(),
+    onAuth: ev => onAuthChange(ev),
+  });
+  try {
+    const u = await sync.currentUser();
+    const uid = u?.id || null;
+    if ((P.owner || null) !== uid) { stashActive(); P = loadSlot(uid); }
+    if (uid) sync.startTimers();
+  } catch (e) { console.warn(e); }
+  if (P.prefs && typeof P.prefs.polishNames === 'boolean') S.polishNames = P.prefs.polishNames;
+  renderSyncBadge();
   setPolishNames(S.polishNames);
   keys.full = S.full88; $('fullBtn').classList.toggle('active', S.full88);
   $('instSel').value = String(S.instrument);
@@ -1603,15 +2336,16 @@ async function boot() {
     renderAudio(await api.audioStatus());
   }).catch(() => {});
   setInterval(async () => { try { renderAudio(await api.audioStatus()); } catch {} }, 2000);
-  setInterval(() => { if (document.visibilityState === 'visible') { C.markDay(P, 1); save(); } }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') { C.markDay(P, 1); tickSession(); save(); } }, 60000);
+  if (sync.cloud.user) sync.syncNow();
   boot2();
 }
 function boot2() {
-  if (P.profile.level < 0) { openLesson(GROUPS[LEVELS[1].start].ids[0], { force: true }); chooseLevel(true); return; }
+  if (P.profile.level < 0) { openLesson(GROUPS[LEVELS[0].startIdx].ids[0], { force: true }); chooseLevel(true); return; }
   const back = C.comeback(P);
-  openLesson(P.current ?? 0, { force: true });
+  if (P.pos || hasProgress(P)) openHome(); else openLesson(C.curId(P), { force: true, resume: true });
   if (back) toast(`Witaj po ${back.gap} dniach! Proponuję zacząć od „Sesji dnia”.`, 6000);
 }
 // haki testowe (tylko odczyt stanu i otwarcie lekcji) – używane przez testy UI
-if (window.blueHourTest) Object.assign(window.blueHourTest, { openLesson, state: () => L && { id: L.id, stage: L.stage, phase: L.phase, pos: L.pos, earWant: L.ear?.want || null, hints: !!L.hintsShown, mode: L.mode } });
+if (window.blueHourTest) Object.assign(window.blueHourTest, { openLesson, openHome, setProgressForTest: p => { P = C.loadStored(JSON.stringify(p)); render(); }, lessonByKey: key => LESSONS.find(l => l.key === key)?.id, state: () => L && { id: L.id, key: LESSONS[L.id].key, stage: L.stage, phase: L.phase, pos: L.pos, earWant: L.ear?.want || null, hints: !!L.hintsShown, mode: L.mode, T: L.T ? { kind: L.T.kind, round: L.T.round, gi: L.T.gi, want: L.T.want, chords: L.T.chords?.length, check: L.T.check } : null }, progress: () => JSON.parse(JSON.stringify(P)) });
 boot();

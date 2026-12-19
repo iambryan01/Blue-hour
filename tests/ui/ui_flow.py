@@ -45,9 +45,12 @@ async def main():
         # 1–2: uruchomienie, wybór poziomu → lekcja „Maj7 kontra 7”
         await pg.click('button[data-lv="1"]')
         await pg.wait_for_timeout(300)
+        L8 = await pg.evaluate("blueHourTest.lessonByKey('sv-maj7-7')")
+        await pg.evaluate(f"blueHourTest.openLesson({L8}, {{force: true}})")
+        await pg.wait_for_timeout(300)
         title = await pg.inner_text('h1')
         st = await pg.evaluate(STATE)
-        check('1–2. Poziom „Gram ze słuchu” otwiera lekcję Maj7 kontra 7 na etapie Teoria', 'Maj7 kontra 7' in title and st['stage'] == 'theory', f'{title} {st}')
+        check('1–2. Lekcja Maj7 kontra 7 otwiera się na etapie Teoria', 'Maj7 kontra 7' in title and st['stage'] == 'theory', f'{title} {st}')
         learn = await pg.inner_text('.learn')
         check('2. Nagłówek mówi, czego się nauczysz', learn.startswith('Nauczysz się'), learn[:80])
         stages = await pg.eval_on_selector_all('.stages .stage', 'e => e.map(x => x.textContent.trim())')
@@ -149,7 +152,7 @@ async def main():
         await pg.click('#nav button[data-view="learn"]')
         await pg.wait_for_timeout(200)
         st5 = await pg.evaluate(STATE)
-        check('Powrót do kursu: ta sama lekcja i etap Przykład', st5['id'] == 8 and st5['stage'] == 'example', st5)
+        check('Powrót do kursu: ta sama lekcja i etap Przykład', st5['id'] == L8 and st5['stage'] == 'example', st5)
 
         # 11–13: ćwiczenie z MIDI
         await pg.click('.stage-next [data-act="stage"][data-s="exercise"]')
@@ -192,7 +195,7 @@ async def main():
         st6 = await pg.evaluate(STATE)
         rnd = await pg.inner_text('.round')
         check('Runda 1 → runda 2 „z pamięci”, bez podświetleń', st6['phase'] == 'memory' and 'pamięci' in rnd and not st6['hints'], rnd)
-        await pg.evaluate(PLAY, [8, 0])
+        await pg.evaluate(PLAY, [L8, 0])
         await pg.wait_for_timeout(300)
         fb = await pg.inner_text('.feedback')
         check('Ćwiczenie zaliczone → przycisk „Sprawdź się”', 'zaliczone' in fb and await pg.is_visible('.stage-next [data-s="check"]'), fb)
@@ -203,7 +206,7 @@ async def main():
         lit = await pg.evaluate("() => document.querySelectorAll('.big-sub .notechip').length")
         check('Sprawdź się: inna tonacja, bez podświetlonych klawiszy', k != 0 and tn == 'bez podpowiedzi' and lit == 0, f'k={k} {tn}')
         # błąd w sprawdzianie: wyjaśnienie bez zdradzania klawiszy
-        from_lessons = await pg.evaluate("""async (k) => { const { LESSONS } = await import('./js/lessons.js'); const { targetNotes } = await import('./js/music.js'); const t = targetNotes(LESSONS[8].seq[0], k); return t; }""", k)
+        from_lessons = await pg.evaluate("""async (k) => { const { LESSONS } = await import('./js/lessons.js'); const { targetNotes } = await import('./js/music.js'); const t = targetNotes(LESSONS[blueHourTest.lessonByKey('sv-maj7-7')].seq[0], k); return t; }""", k)
         wrong = from_lessons[:3] + [from_lessons[3] - 1]
         await pg.evaluate(CHORD, wrong)
         await pg.wait_for_timeout(350)
@@ -213,11 +216,11 @@ async def main():
         await pg.screenshot(path=f'{OUT}/07-sprawdz-sie-blad.png')
         await pg.wait_for_timeout(150)
         await pg.click('.task-actions [data-act="restart"]')
-        await pg.evaluate(PLAY, [8, k])
+        await pg.evaluate(PLAY, [L8, k])
         await pg.wait_for_timeout(400)
         st7 = await pg.evaluate(STATE)
         prog = await pg.evaluate("() => JSON.parse(localStorage.bh2progress||'{}')")
-        check('Sprawdzian zaliczony → lekcja zapisana jako zaliczona → rozpoznanie ze słuchu', st7['phase'] == 'ear' and prog['lessons']['8']['done'], st7)
+        check('Sprawdzian zaliczony → lekcja zapisana jako zaliczona → rozpoznanie ze słuchu', st7['phase'] == 'ear' and prog['lessons']['sv-maj7-7']['done'], st7)
         for i in range(3):
             await pg.click('[data-act="earPlay"]')
             await pg.wait_for_timeout(120)
@@ -236,8 +239,9 @@ async def main():
               'Lekcja zaliczona' in summ and 'Pojęcia z tej lekcji' in summ and '2 z 3' in summ and await pg.is_visible('[data-act="next"]'), summ[:160])
         await pg.screenshot(path=f'{OUT}/09-podsumowanie.png')
 
-        # lekcje 9–11 przez etapy i egzamin modułu 3
-        for lid in [9, 10, 11]:
+        # kolejne lekcje modułu przez etapy, pozostałe oznaczone jako zaliczone, potem egzamin modułu
+        lids = [await pg.evaluate(f"blueHourTest.lessonByKey('{k}')") for k in ['sv-m7', 'sv-hd', 'sv-mmaj-aug']]
+        for lid in lids:
             await pg.evaluate(f"() => blueHourTest.openLesson({lid})")
             await pg.wait_for_timeout(150)
             await pg.click('.stages [data-s="exercise"]')
@@ -250,8 +254,14 @@ async def main():
             await pg.evaluate(PLAY, [lid, await pg.evaluate(KEY)])
             await pg.wait_for_timeout(300)
         done = await pg.evaluate("""() => JSON.parse(localStorage.bh2progress||'{}')""")
-        check('Lekcje 9–12 zaliczone przez etapy i zapisane', all(done['lessons'].get(str(i), {}).get('done') for i in [8, 9, 10, 11]))
-        await pg.evaluate("""() => document.querySelector('[data-act="exam"][data-g="2"]').click()""")
+        check('Cztery lekcje modułu zaliczone przez etapy i zapisane (po trwałych kluczach)', all(done['lessons'].get(k, {}).get('done') for k in ['sv-maj7-7', 'sv-m7', 'sv-hd', 'sv-mmaj-aug']))
+        await pg.evaluate("""async () => { const C = await import('./js/course.js'); const { GROUPS, LESSONS } = await import('./js/lessons.js');
+          const p = blueHourTest.progress(); const g = LESSONS[blueHourTest.lessonByKey('sv-m7')].g;
+          for (const id of GROUPS[g].ids) if (!p.lessons[LESSONS[id].key]?.done) C.completeLesson(p, id); blueHourTest.setProgressForTest(p);
+          blueHourTest.openLesson(blueHourTest.lessonByKey('sv-m7'), { force: true }); }""")
+        await pg.wait_for_timeout(300)
+        gsv = await pg.evaluate("(async () => { const { LESSONS } = await import('./js/lessons.js'); return LESSONS[blueHourTest.lessonByKey('sv-m7')].g; })()")
+        await pg.evaluate(f"""() => document.querySelector('[data-act="exam"][data-g="{gsv}"]').click()""")
         await pg.wait_for_timeout(200)
         await pg.screenshot(path=f'{OUT}/10-egzamin-warunki.png')
         await pg.click('#exStart')
@@ -261,7 +271,7 @@ async def main():
         await pg.screenshot(path=f'{OUT}/11-egzamin-zadanie.png')
         await pg.evaluate("""async () => { const s=ms=>new Promise(r=>setTimeout(r,ms)); for (const n of [61,65,68]){blueHourTest.midi(n,true);} await s(300); [61,65,68].forEach(n=>blueHourTest.midi(n,false)); await s(100);}""")
         kmap = {'C':0,'G':7,'D':2,'A':9,'E':4,'B':11,'G♭':6,'D♭':1,'A♭':8,'E♭':3,'B♭':10,'F':5}
-        for _ in range(8):
+        for _ in range(16):
             info = await pg.evaluate("() => document.querySelector('.lbl .tag')?.textContent || ''")
             if 'zadanie' not in info: break
             task = await pg.evaluate("""async () => {
@@ -272,11 +282,13 @@ async def main():
             await pg.evaluate(PLAY, [task['id'], kmap[task['key'].split('tonacja ')[-1]]])
             await pg.wait_for_timeout(400)
         res = await pg.inner_text('h1')
-        check('Egzamin zdany z jednym błędem, moduł 4 otwarty', 'zaliczony' in res, res)
+        check('Egzamin zdany z jednym błędem, następny moduł otwarty', 'zaliczony' in res, res)
         await pg.screenshot(path=f'{OUT}/12-egzamin-zdany.png')
         await pg.reload(); await pg.wait_for_timeout(500)
         side = await pg.inner_text('.side-head')
-        check('Po ponownym uruchomieniu postęp zachowany (bez okna poziomu)', '4/52' in side.replace(' ', '') and not await pg.is_visible('dialog[open]'), side[:60])
+        ndone = await pg.evaluate("Object.values(blueHourTest.progress().lessons).filter(x => x.done).length")
+        home = await pg.inner_text('#main')
+        check('Po ponownym uruchomieniu postęp zachowany: ekran Start, bez okna poziomu', f'{ndone}/' in side.replace(' ', '') and ndone >= 11 and 'Kontynuuj' in home + ' ' + home.replace('Zacznij następną lekcję', 'Kontynuuj') and not await pg.is_visible('dialog[open]'), side[:60])
 
         # pozostałe widoki (regresja)
         await pg.click('#nav button[data-view="daily"]')
@@ -338,7 +350,8 @@ async def main():
         # wszystkie 52 lekcje × 4 etapy renderują się bez błędów
         bad = await pg.evaluate("""async () => {
           const out = [];
-          for (let i = 0; i < 52; i++) {
+          const N = (await import("./js/lessons.js")).LESSONS.length;
+          for (let i = 0; i < N; i++) {
             blueHourTest.openLesson(i, { force: true });
             if (blueHourTest.state().id !== i) { out.push(i + ':open'); continue; }
             for (const s of ['theory', 'example', 'exercise', 'check']) {
@@ -349,15 +362,15 @@ async def main():
               if (t.length < 120 || /undefined|NaN|\\[object/.test(t)) out.push(i + ':' + s);
             }
             const learn = document.querySelector('.learn')?.textContent || '';
-            if (!learn.startsWith('Nauczysz się')) out.push(i + ':learn');
+            if (learn.length < 30) out.push(i + ':learn');
           }
           return out;
         }""")
-        check('Wszystkie 52 lekcje × 4 etapy renderują się bez pustych pól i błędów', not bad, bad[:8])
+        check('Wszystkie lekcje × 4 etapy renderują się bez pustych pól i błędów', not bad, bad[:8])
 
         for w, h in [(1280, 720), (1366, 768), (1440, 900), (1920, 1080)]:
             await pg.set_viewport_size({'width': w, 'height': h})
-            await pg.evaluate("() => blueHourTest.openLesson(8)")
+            await pg.evaluate(f"() => blueHourTest.openLesson({L8}, {{force: true}})")
             await pg.wait_for_timeout(250)
             vis = await pg.evaluate("""() => { const r = id => document.getElementById(id).getBoundingClientRect(); const H = innerHeight, W = innerWidth;
               const over = [...document.querySelectorAll('#main *')].filter(e => e.getBoundingClientRect().right > W + 1).length;

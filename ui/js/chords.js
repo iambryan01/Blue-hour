@@ -175,6 +175,7 @@ export function identify(notes, opts = {}) {
     reason: best.reason,
     rootless: best.rootless,
     root: best.root,
+    rootPc: best.rootPc,
     quality: best.quality,
     bass: fmt(Math.abs(bassSp.acc) === 2 ? defaultSpell(bassPc, pref) : bassSp),
     notes: notesOut,
