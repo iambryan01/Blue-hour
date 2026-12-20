@@ -227,7 +227,7 @@ dependencies = [
 
 [[package]]
 name = "blue-hour"
-version = "2.3.1"
+version = "2.4.0"
 dependencies = [
  "bluehour-engine",
  "serde",
@@ -239,7 +239,7 @@ dependencies = [
 
 [[package]]
 name = "bluehour-engine"
-version = "2.3.1"
+version = "2.4.0"
 dependencies = [
  "cpal",
  "crossbeam-channel",

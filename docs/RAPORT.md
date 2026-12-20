@@ -1,4 +1,4 @@
-# Blue Hour – raport z realizacji (2.0–2.3)
+# Blue Hour – raport z realizacji (2.0–2.4)
 
 Data: 19.12.2026. Środowisko budowania: Linux x86_64 (2 rdzenie, bez karty dźwiękowej, bez klawiatury MIDI, bez macOS i Windows).
 
@@ -266,3 +266,14 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - **Wynik odpowiedzi:** zamiast samego „Tak” – karta z odhaczeniem „Dobrze · Molowy” albo „Tym razem: Durowy” (z wyjaśnieniem różnicy), poprawna odpowiedź podświetlona na zielono, Twoja błędna – na pomarańczowo.
 - **Co dalej:** pasek kropek pokazuje, który to akord z ilu i które trafiłeś; przycisk zmienia się na „Następny akord”, a karta mówi, ile akordów zostało. Przyciski odpowiedzi są przygaszone, dopóki nie odtworzysz następnego.
 - Przy słuchu nie ma już osobnej plakietki pochwały (wynik jest w karcie); krótki dźwięk sukcesu/błędu został.
+
+
+# Wersja 2.4 – konta działają (Supabase)
+- Projekt Supabase **blue-hour** (eu-central-1, plan darmowy) założony przez konektor Supabase na koncie użytkownika; migracja `progress` wgrana po zatwierdzeniu przez użytkownika.
+- W aplikacji (`ui/js/cloud-config.js`) jest wyłącznie adres projektu i klucz **publishable** (publiczny z założenia). Klucz serwerowy nie istnieje w kodzie ani w repozytorium – sprawdza to test `offline.test.mjs` (klucz musi być `sb_publishable_…` albo JWT z rolą `anon`).
+- **Test reguł dostępu na prawdziwej bazie** (transakcja wycofana, baza pozostała pusta): zapis warunkowy (stara wersja odrzucona), historia wersji, drugie konto nie widzi i nie zmienia cudzego postępu, gość (anon) nie ma dostępu ani do tabeli, ani do `save_progress`, usunięcie konta kasuje konto i dane – 11/11.
+- Doradca bezpieczeństwa Supabase zgłasza 2 ostrzeżenia „SECURITY DEFINER wywoływalna przez zalogowanych” dla `save_progress` i `delete_my_account` – to zamierzone: obie funkcje działają wyłącznie na `auth.uid()` (patrz test powyżej).
+- Potwierdzanie konta: po rejestracji aplikacja pokazuje okno „Potwierdź e-mail” – kod z wiadomości albo kliknięcie linku. Kod wymaga dopisania `{{ .Token }}` w szablonach „Confirm signup” i „Reset Password” (docs/KONTA.md, krok 4) – zrobione przez użytkownika w panelu albo do zrobienia.
+- Logowanie Google ukryte (`google: false`) do czasu konfiguracji dostawcy w Google Cloud.
+- **Nie przetestowano** pełnej rejestracji i synchronizacji z aplikacji do tej bazy: środowisko budowania nie ma dostępu sieciowego do *.supabase.co. Interfejs kont jest przetestowany z podstawionym serwerem (accounts_flow 18/18), a baza – bezpośrednio (wyżej). Pierwszą prawdziwą rejestrację robi użytkownik.
+- Darmowy Supabase wysyła maks. kilka e-maili na godzinę z domyślnego serwera pocztowego; przy większej liczbie użytkowników trzeba podpiąć własny SMTP.

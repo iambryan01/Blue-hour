@@ -1,5 +1,7 @@
 # Konta i synchronizacja – uruchomienie
 
+**Stan (2.4):** projekt `blue-hour` (https://fvioyzhkjabwqzxozowu.supabase.co) działa, tabele i reguły są wgrane, adres i klucz publiczny są w `ui/js/cloud-config.js`. Kroki poniżej opisują konfigurację od zera (np. dla własnej kopii).
+
 Aplikacja działa bez kont (tryb gościa, postęp tylko na danym komputerze). Żeby włączyć konta i synchronizację między komputerami, potrzebny jest darmowy projekt Supabase. Poniżej są **tylko te kroki, których nie da się wykonać bez Twojego konta**. Cała reszta (tabele, reguły dostępu, logika synchronizacji, logowanie w aplikacji) jest gotowa w repozytorium.
 
 ## 1. Projekt Supabase (ok. 5 minut, plan darmowy)
@@ -7,7 +9,7 @@ Aplikacja działa bez kont (tryb gościa, postęp tylko na danym komputerze). Ż
 1. Załóż konto na <https://supabase.com> (można przez GitHub) i utwórz projekt **bluehour**. Region: Frankfurt (eu-central-1). Zapisz hasło do bazy w menedżerze haseł – aplikacja go nie potrzebuje.
 2. **SQL Editor → New query** → wklej całą zawartość pliku `supabase/migrations/20261219000000_progress.sql` → **Run**. Powstaną: tabela `progress` (jeden zapis na konto), `progress_history` (30 ostatnich wersji), reguły Row Level Security i funkcje `save_progress` oraz `delete_my_account`.
 3. **Authentication → Sign In / Providers → Email**: włączone (domyślnie). Zostaw „Confirm email” włączone.
-4. **Authentication → Emails → Reset Password**: w treści szablonu dopisz linię z kodem, np. `Twój kod: {{ .Token }}`. Aplikacja desktopowa odzyskuje hasło kodem, bez otwierania linku.
+4. **Authentication → Emails**: w szablonach **Confirm signup** i **Reset Password** dopisz linię `<p>Twój kod: <b>{{ .Token }}</b></p>`. Aplikacja potwierdza konto i odzyskuje hasło kodem, bez otwierania linku.
 5. **Authentication → URL Configuration → Redirect URLs**: dodaj cztery adresy (logowanie Google w aplikacji desktopowej):
    `http://127.0.0.1:53682/callback`, `http://127.0.0.1:53683/callback`, `http://127.0.0.1:53684/callback`, `http://127.0.0.1:53685/callback`.
 6. **Project Settings → API**: skopiuj **Project URL** i klucz **anon / publishable**.

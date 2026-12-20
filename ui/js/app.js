@@ -1454,11 +1454,11 @@ function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
   const views = {
     login: `<h1>Zaloguj się</h1><p class="plain">Postęp będzie się zapisywał automatycznie i synchronizował między Twoimi komputerami.</p>
       <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło', 'password', 'current-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doLogin">Zaloguj</button><button type="button" data-acc="google">Zaloguj przez Google</button></div>
+      <div class="btns"><button type="button" class="cta" data-acc="doLogin">Zaloguj</button>${sync.cloud.google ? '<button type="button" data-acc="google">Zaloguj przez Google</button>' : ''}</div>
       <p class="row"><button type="button" class="btn ghost small" data-acc="toRegister">Nie mam konta – załóż</button><button type="button" class="btn ghost small" data-acc="toReset">Nie pamiętam hasła</button></p>`,
     register: `<h1>Załóż konto</h1>
       <div class="form">${field('aName', 'Imię')}${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło (min. 8 znaków)', 'password', 'new-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doRegister">Załóż konto</button><button type="button" data-acc="google">Załóż przez Google</button></div>
+      <div class="btns"><button type="button" class="cta" data-acc="doRegister">Załóż konto</button>${sync.cloud.google ? '<button type="button" data-acc="google">Załóż przez Google</button>' : ''}</div>
       <p class="row"><button type="button" class="btn ghost small" data-acc="toLogin">Mam już konto</button></p>`,
     reset: `<h1>Odzyskiwanie hasła</h1><p class="plain">Wyślemy na Twój e-mail jednorazowy kod. Wpiszesz go tutaj razem z nowym hasłem.</p>
       <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}</div>
@@ -1466,6 +1466,9 @@ function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
     resetCode: `<h1>Ustaw nowe hasło</h1><p class="plain">Wpisz kod z e-maila i nowe hasło.</p>
       <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aCode', 'Kod z e-maila', 'text', 'one-time-code')}${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
       <div class="btns"><button type="button" class="cta" data-acc="doResetFinish">Zmień hasło i zaloguj</button><button type="button" data-acc="toLogin">Wróć</button></div>`,
+    confirm: `<h1>Potwierdź e-mail</h1><p class="plain">Wysłaliśmy e-mail z kodem potwierdzającym. Wpisz kod tutaj albo kliknij link w wiadomości – potem zaloguj się.</p>
+      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aCode', 'Kod z e-maila', 'text', 'one-time-code')}</div>
+      <div class="btns"><button type="button" class="cta" data-acc="doConfirm">Potwierdź i zaloguj</button><button type="button" data-acc="doResend">Wyślij kod ponownie</button><button type="button" data-acc="toLogin">Kliknąłem link – logowanie</button></div>`,
     newpass: `<h1>Ustaw nowe hasło</h1><div class="form">${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
       <div class="btns"><button type="button" class="cta" data-acc="doNewPass">Zapisz hasło</button></div>`,
   };
@@ -1483,10 +1486,12 @@ function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
     if (a === 'doRegister') return busy(async () => {
       if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.');
       const r = await sync.signUp(val('aEmail'), $('aPass').value, val('aName'));
-      if (r.needsConfirm) say('Konto utworzone. Kliknij link w e-mailu, a potem zaloguj się.'); else { m.close(); toast('Konto utworzone'); }
+      if (r.needsConfirm) { const e = val('aEmail'); accountDialog('confirm', 'Konto utworzone. Sprawdź skrzynkę (także spam).'); $('aEmail').value = e; } else { m.close(); toast('Konto utworzone'); }
     });
     if (a === 'doResetStart') return busy(async () => { const e = val('aEmail'); await sync.resetStart(e); accountDialog('resetCode', 'Kod wysłany. Sprawdź skrzynkę (także spam).'); $('aEmail').value = e; });
     if (a === 'doResetFinish') return busy(async () => { if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.resetFinish(val('aEmail'), val('aCode'), $('aPass').value); m.close(); toast('Hasło zmienione, zalogowano'); });
+    if (a === 'doConfirm') return busy(async () => { await sync.confirmSignup(val('aEmail'), val('aCode')); m.close(); toast('E-mail potwierdzony, zalogowano'); });
+    if (a === 'doResend') return busy(async () => { await sync.resendSignup(val('aEmail')); say('Wysłano ponownie. Sprawdź skrzynkę (także spam).'); });
     if (a === 'doNewPass') return busy(async () => { await sync.changePassword($('aPass').value); m.close(); toast('Hasło zmienione'); });
   });
 }

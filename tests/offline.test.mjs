@@ -14,8 +14,12 @@ test('nauka działa bez internetu: kod kursu nie pobiera niczego z sieci', () =>
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|importScripts/.test(src), `${name}: bezpośrednie wywołanie sieciowe`);
     // adresy http(s): tylko link do licencji w oknie pomocy i adres zwrotny logowania na 127.0.0.1
     const urls = src.match(/https?:\/\/[^\s'"`<)]+/g) || [];
-    for (const u of urls) assert.ok((name === 'app.js' && /creativecommons\.org/.test(u)) || (name === 'sync.js' && /^http:\/\/127\.0\.0\.1/.test(u)), `${name}: ${u}`);
+    for (const u of urls) assert.ok((name === 'app.js' && /creativecommons\.org/.test(u)) || (name === 'sync.js' && /^http:\/\/127\.0\.0\.1/.test(u)) || (name === 'cloud-config.js' && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u)), `${name}: ${u}`);
   }
+  // klucz w aplikacji jest wyłącznie publiczny (publishable / anon)
+  const cc = readFileSync(new URL('../ui/js/cloud-config.js', import.meta.url), 'utf8');
+  const key = (cc.match(/anonKey:\s*'([^']*)'/) || [])[1] || '';
+  assert.ok(!key || /^sb_publishable_/.test(key) || JSON.parse(Buffer.from(key.split('.')[1], 'base64url')).role === 'anon', 'tylko klucz publiczny');
   // sieć jest używana wyłącznie przez klienta kont (vendor/supabase.js) i tylko po zalogowaniu
   const sync = readFileSync(new URL('../ui/js/sync.js', import.meta.url), 'utf8');
   assert.match(sync, /if \(!cloud\.client \|\| !cloud\.user\) return/);

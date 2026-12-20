@@ -14,6 +14,7 @@ const DEVICE = (() => {
 
 export const cloud = {
   configured: !!(CLOUD.url && CLOUD.anonKey && typeof window !== 'undefined' && window.supabase),
+  google: !!CLOUD.google,
   client: null, user: null,
   status: 'local', // local | saving | synced | offline | error | signedout
   lastSync: null, version: 0, error: '',
@@ -65,7 +66,7 @@ export async function currentUser() {
 export function plError(e) {
   const m = String(e?.message || e || '');
   if (/Invalid login credentials/i.test(m)) return 'Nieprawidłowy e-mail lub hasło.';
-  if (/Email not confirmed/i.test(m)) return 'Potwierdź adres e-mail – wysłaliśmy link aktywacyjny.';
+  if (/Email not confirmed/i.test(m)) return 'Potwierdź adres e-mail – wpisz kod albo kliknij link z wiadomości.';
   if (/User already registered/i.test(m)) return 'Konto z tym adresem już istnieje. Zaloguj się.';
   if (/Password should be at least/i.test(m)) return 'Hasło musi mieć co najmniej 8 znaków.';
   if (/rate limit|too many/i.test(m)) return 'Zbyt wiele prób. Odczekaj chwilę.';
@@ -78,6 +79,14 @@ export async function signUp(email, password, name) {
   const { data, error } = await cloud.client.auth.signUp({ email, password, options: { data: { name } } });
   if (error) throw new Error(plError(error));
   return { needsConfirm: !data.session };
+}
+export async function confirmSignup(email, code) {
+  const { error } = await cloud.client.auth.verifyOtp({ email, token: code.trim(), type: 'signup' });
+  if (error) throw new Error(plError(error));
+}
+export async function resendSignup(email) {
+  const { error } = await cloud.client.auth.resend({ type: 'signup', email });
+  if (error) throw new Error(plError(error));
 }
 export async function signIn(email, password) {
   const { error } = await cloud.client.auth.signInWithPassword({ email, password });
