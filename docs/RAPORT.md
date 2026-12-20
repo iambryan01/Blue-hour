@@ -286,3 +286,9 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - **Potwierdzanie e-maila:** ekran „Sprawdź skrzynkę” z przyciskiem „Kliknąłem link – zaloguj mnie” (hasło z rejestracji trzymane tylko w pamięci, do jednego logowania), kodem jako opcją i uczciwym komunikatem przy ponownym wysyłaniu (Supabase nie wysyła drugiego maila do potwierdzonego konta).
 - **Strona po kliknięciu linku:** gałąź `gh-pages` zawiera stronę „Adres e-mail potwierdzony” (z obsługą wygasłego linku). Wymaga włączenia GitHub Pages w ustawieniach repozytorium oraz ustawienia Site URL / Redirect URLs w Supabase – tego nie dało się zrobić z tego środowiska (brak uprawnień).
 - Testy: accounts_flow 29/29 (11 nowych: bramka, puste pola, złe hasło, zakładki, Enter, bez i z „Zapamiętaj mnie”, odświeżenie, gość, brak błędów JS – z podstawionym serwerem), ui_flow 54/54, v23_flow 22/22, node 44/44.
+
+
+# Wersja 2.5.1 – poprawka pola „Grasz”
+- Błąd: przy akordach, które mają też inne nazwy (np. D13♭9, D♭maj9), wiersz „Także: …” trafiał do kolumny symbolu (trzeci wiersz w siatce o dwóch wierszach), rozpychał ją i ściskał opis do kilku liter („d…”, „c…”).
+- Poprawka: w polu są dwa wiersze – opis i dźwięki; inne nazwy i pełny opis pokazuje dymek po najechaniu na pole. Długi symbol (np. F♯m7♭5/C) sam się zmniejsza, żeby opis zawsze miał miejsce; to samo w polu „Masz zagrać”.
+- Test regresji w v23_flow (D13♭9: opis ≥ 150 px obok symbolu).

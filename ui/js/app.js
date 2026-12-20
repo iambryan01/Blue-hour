@@ -169,6 +169,7 @@ const readout = {
   },
   render(notes, prefix) {
     const box = $('playBox');
+    box.title = '';
     box.classList.toggle('last', prefix === 'Ostatni');
     const hide = this.hidden;
     box.classList.toggle('hidden', hide);
@@ -189,8 +190,20 @@ const readout = {
     $('playNotes').textContent = r.notes.map(x => x.name).join(' ') + (r.theoretical?.length ? `  (${r.theoretical.join(', ')})` : '');
     $('playAlt').textContent = r.reason ? r.reason : r.alternatives?.length ? 'Także: ' + r.alternatives.map(a => a.symbol + (a.rootless ? ' (bez prymy)' : '')).join(' · ') : '';
     if (!notes.length) $('playDetail').textContent = 'Zagraj akord';
+    // pełny opis po najechaniu – w polu mieszczą się dwa wiersze
+    box.title = notes.length ? [r.label, $('playDetail').textContent, $('playNotes').textContent, $('playAlt').textContent].filter(Boolean).join('\n') : '';
+    fitSym($('playSym'));
   },
 };
+
+// długi symbol (np. D♭maj9, F♯m7♭5/C) zmniejsza się, żeby opis obok miał miejsce
+function fitSym(el) {
+  if (!el) return;
+  el.style.fontSize = '';
+  const box = el.parentElement, max = box.classList.contains('target') ? 0.62 : 0.5;
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (el.scrollWidth > box.clientWidth * max && size > 20) { size -= 2; el.style.fontSize = size + 'px'; }
+}
 
 // ───────────────────────── nagrywanie (jam / swobodna gra) ─────────────────────────
 function record(ev) {
@@ -825,7 +838,7 @@ function updateTarget() {
     sym = J.nowChord; notes = 'akord podkładu';
   }
   box.hidden = view === 'free' || view === 'dict' || view === 'home' || view === 'profile';
-  $('tgtSym').textContent = sym;
+  $('tgtSym').textContent = sym; fitSym($('tgtSym'));
   $('tgtNotes').textContent = notes;
   keys.target = new Set(show);
   keys.autoRange(show.length ? show : tgt);
@@ -1989,7 +2002,7 @@ function jamTransport(t) {
   }
   const tones = J.hint && !inCount ? new Set(targetNotes(s, J.k).map(pc)) : new Set();
   if ([...tones].join() !== [...keys.hint].join()) { keys.hint = tones; keys.dirty = true; }
-  $('tgtSym').textContent = J.nowChord || '—';
+  $('tgtSym').textContent = J.nowChord || '—'; fitSym($('tgtSym'));
 }
 function replay(withBand) {
   const info = J.takeInfo;

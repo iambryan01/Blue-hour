@@ -285,7 +285,8 @@ table.mini th { color: var(--t3); }
 .readbox.target { margin-left: auto; width: 240px; }
 .readbox.target b { color: var(--mint); min-width: 72px; }
 .readbox.play { width: 440px; }
-.readbox.play b { color: var(--blue); min-width: 112px; }
+.readbox.play b { color: var(--blue); min-width: 72px; }
+#playAlt { display: none; }
 #playNotes { font-family: var(--mono); font-size: 12px; color: var(--t2); }
 #playAlt { color: var(--t3); }
 .readbox.play.last b { color: var(--t2); }

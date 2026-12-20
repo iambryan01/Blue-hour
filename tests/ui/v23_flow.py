@@ -132,6 +132,12 @@ async def main():
         cheer2 = await pg.evaluate("() => { const c = document.getElementById('cheer'); return !!c && !c.hidden && c.classList.contains('on'); }")
         check('Po wyłączeniu w „Audio i MIDI”: bez dźwięku i bez pochwały', n == 0 and not cheer2, n)
 
+        # odczyt „Grasz”: długi symbol z innymi nazwami nie ściska opisu (błąd z 2.5.0)
+        for n in [50, 54, 60, 63, 71]: await pg.evaluate(f"blueHourTest.midi({n}, true)")
+        await pg.wait_for_timeout(250)
+        wd = await pg.evaluate("() => [document.getElementById('playDetail').getBoundingClientRect().width, document.getElementById('playSym').getBoundingClientRect().right <= document.getElementById('playDetail').getBoundingClientRect().left, document.getElementById('playBox').title.length]")
+        check('Odczyt „Grasz” (D13♭9): opis ma miejsce obok symbolu, pełny opis po najechaniu', wd[0] >= 150 and wd[1] and wd[2] > 20, wd)
+        for n in [50, 54, 60, 63, 71]: await pg.evaluate(f"blueHourTest.midi({n}, false)")
         check('Brak błędów JS w konsoli', not errs, errs[:3])
         await b.close()
     bad = [r for r in results if not r[1]]
