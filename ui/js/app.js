@@ -78,7 +78,7 @@ const keys = new Keys($('roll'), $('keys'), {
 const LETTERS = 'awsedftgyhujkolp';
 const downKeys = {};
 window.addEventListener('keydown', e => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('modal').open || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('modal').open || gateEl || ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
   const c = e.key.toLowerCase();
   if (c === ' ') { e.preventDefault(); api.sustain(true); return; }
   if (c === 'z' || c === 'x') { S.octave = Math.min(84, Math.max(24, S.octave + (c === 'x' ? 12 : -12))); updateKbdInfo(); save(); return; }
@@ -1442,7 +1442,57 @@ function migrateDialog(guest, remote, uid) {
   $('migNo').onclick = () => done(false);
 }
 
-function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
+// ───────────── logowanie i rejestracja: ekran startowy (bramka) i okno z „Konto” ─────────────
+let pendingLogin = null; // e-mail i hasło z rejestracji – tylko w pamięci, do logowania po kliknięciu linku
+let gateEl = null, gateResolve = null;
+const NOTE_ICON = { ok: '<path d="M7.5 12.5l3 3L16.5 9"/>', err: '<path d="M12 7.5v5.5"/><path d="M12 16.4v.1"/>', info: '<path d="M12 11v5"/><path d="M12 7.7v.1"/>' };
+const noteHtml = (t, kind = 'info') => t ? `<div class="notice ${kind}" role="${kind === 'err' ? 'alert' : 'status'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/>${NOTE_ICON[kind] || NOTE_ICON.info}</svg><span>${esc(t)}</span></div>` : '';
+// akord Cmaj7 na małej klawiaturze – znak rozpoznawczy ekranu logowania
+function authKeysSvg() {
+  const lit = new Set([12, 16, 19, 23]), whites = [], blacks = [];   // Cmaj7 w drugiej oktawie
+  const WPC = [0, 2, 4, 5, 7, 9, 11];
+  for (let o = 0; o < 2; o++) WPC.forEach((pc, i) => whites.push([o * 7 + i, o * 12 + pc]));
+  for (let o = 0; o < 2; o++) [[1, 0], [3, 1], [6, 3], [8, 4], [10, 5]].forEach(([pc, i]) => blacks.push([o * 7 + i, o * 12 + pc]));
+  const W = 24;
+  return `<svg class="auth-keys" viewBox="0 0 ${14 * W} 56" preserveAspectRatio="none" aria-hidden="true">${
+    whites.map(([i, n]) => `<rect x="${i * W + .5}" y=".5" width="${W - 1}" height="55" rx="3" class="${lit.has(n) ? 'on' : ''}"/>`).join('')}${
+    blacks.map(([i, n]) => `<rect x="${(i + 1) * W - 7}" y=".5" width="14" height="33" rx="2" class="bk${lit.has(n) ? ' on' : ''}"/>`).join('')}</svg>`;
+}
+function authViewHtml(mode, inGate) {
+  const f = (id, label, type = 'text', ac = '', extra = '') => `<div class="af"><label for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="${ac}" required${extra}></div>`;
+  const remember = `<label class="check"><input type="checkbox" id="aRemember" ${(() => { try { return localStorage.getItem('bh-remember') === '1' ? 'checked' : ''; } catch { return ''; } })()}> Zapamiętaj mnie</label>`;
+  const seg = cur => `<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="${cur === 'login'}" class="${cur === 'login' ? 'on' : ''}" data-acc="toLogin">Logowanie</button><button type="button" role="tab" aria-selected="${cur === 'register'}" class="${cur === 'register' ? 'on' : ''}" data-acc="toRegister">Rejestracja</button></div>`;
+  const google = t => sync.cloud.google ? `<button type="button" class="wide" data-acc="google">${t}</button>` : '';
+  const views = {
+    login: `${seg('login')}<h1 class="auth-title">Witaj przy klawiaturze</h1><p class="auth-sub">Postęp zapisze się na koncie i będzie na każdym Twoim komputerze.</p>
+      ${f('aEmail', 'E-mail', 'email', 'email')}${f('aPass', 'Hasło', 'password', 'current-password')}
+      <div class="auth-row">${remember}<button type="button" class="link" data-acc="toReset">Nie pamiętam hasła</button></div>
+      <button type="button" class="cta wide" data-acc="doLogin">Zaloguj się</button>${google('Zaloguj przez Google')}`,
+    register: `${seg('register')}<h1 class="auth-title">Nowe konto</h1><p class="auth-sub">Wystarczy e-mail i hasło. Dotychczasowy postęp możesz przenieść na konto.</p>
+      ${f('aName', 'Imię', 'text', 'given-name')}${f('aEmail', 'E-mail', 'email', 'email')}${f('aPass', 'Hasło', 'password', 'new-password', ' minlength="8" aria-describedby="passHint"')}<p class="af-hint" id="passHint">Co najmniej 8 znaków</p>
+      <div class="auth-row">${remember}</div>
+      <button type="button" class="cta wide" data-acc="doRegister">Załóż konto</button>${google('Załóż przez Google')}`,
+    confirm: `<h1 class="auth-title">Sprawdź skrzynkę</h1><p class="auth-sub">Na adres <b>${esc(pendingLogin?.email || '')}</b> poszła wiadomość od Supabase z linkiem. Kliknij go, wróć tutaj i zaloguj się. Mail może trafić do spamu albo do „Ofert”.</p>
+      ${f('aEmail', 'E-mail', 'email', 'email')}
+      <button type="button" class="cta wide" data-acc="doConfirmLogin">Kliknąłem link – zaloguj mnie</button>
+      <details class="auth-more"><summary>Mail zawiera kod?</summary>${f('aCode', 'Kod z e-maila', 'text', 'one-time-code', ' inputmode="numeric"')}<button type="button" class="wide" data-acc="doConfirm">Potwierdź kodem</button></details>
+      <div class="auth-links"><button type="button" class="link" data-acc="doResend">Wyślij link ponownie</button><button type="button" class="link" data-acc="toLogin">Wróć do logowania</button></div>`,
+    reset: `<h1 class="auth-title">Nowe hasło</h1><p class="auth-sub">Wyślemy na Twój e-mail jednorazowy kod. Wpiszesz go tutaj razem z nowym hasłem.</p>
+      ${f('aEmail', 'E-mail', 'email', 'email')}
+      <button type="button" class="cta wide" data-acc="doResetStart">Wyślij kod</button>
+      <div class="auth-links"><button type="button" class="link" data-acc="toLogin">Wróć do logowania</button></div>`,
+    resetCode: `<h1 class="auth-title">Nowe hasło</h1><p class="auth-sub">Wpisz kod z e-maila i nowe hasło.</p>
+      ${f('aEmail', 'E-mail', 'email', 'email')}${f('aCode', 'Kod z e-maila', 'text', 'one-time-code', ' inputmode="numeric"')}${f('aPass', 'Nowe hasło', 'password', 'new-password', ' minlength="8"')}<p class="af-hint">Co najmniej 8 znaków</p>
+      <button type="button" class="cta wide" data-acc="doResetFinish">Zmień hasło i zaloguj</button>
+      <div class="auth-links"><button type="button" class="link" data-acc="toLogin">Wróć do logowania</button></div>`,
+    newpass: `<h1 class="auth-title">Ustaw nowe hasło</h1>${f('aPass', 'Nowe hasło', 'password', 'new-password', ' minlength="8"')}<p class="af-hint">Co najmniej 8 znaków</p>
+      <button type="button" class="cta wide" data-acc="doNewPass">Zapisz hasło</button>`,
+  };
+  const guest = inGate && ['login', 'register'].includes(mode)
+    ? `<div class="auth-or"><span>albo</span></div><button type="button" class="wide" data-acc="guest">Ćwicz bez konta</button><p class="af-hint center">Postęp zostanie tylko na tym komputerze</p>` : '';
+  return `${authKeysSvg()}${views[mode]}<div id="accMsg" aria-live="polite"></div>${guest}`;
+}
+function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '', kind = 'info') {
   if (mode === 'profile') { m_close(); openProfile(); return; }
   if (!sync.cloud.configured) {
     modal(`<div class="tag">Konto</div><h1>Konta są wyłączone w tej wersji</h1>
@@ -1450,51 +1500,73 @@ function accountDialog(mode = sync.cloud.user ? 'profile' : 'login', msg = '') {
       <p class="hint">Instrukcja uruchomienia kont i synchronizacji jest w pliku docs/KONTA.md.</p><div class="btns"><button data-close>Zamknij</button></div>`);
     return;
   }
-  const field = (id, label, type = 'text', ac = '') => `<label for="${id}">${label}</label><input id="${id}" type="${type}" autocomplete="${ac}" required>`;
-  const views = {
-    login: `<h1>Zaloguj się</h1><p class="plain">Postęp będzie się zapisywał automatycznie i synchronizował między Twoimi komputerami.</p>
-      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło', 'password', 'current-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doLogin">Zaloguj</button>${sync.cloud.google ? '<button type="button" data-acc="google">Zaloguj przez Google</button>' : ''}</div>
-      <p class="row"><button type="button" class="btn ghost small" data-acc="toRegister">Nie mam konta – załóż</button><button type="button" class="btn ghost small" data-acc="toReset">Nie pamiętam hasła</button></p>`,
-    register: `<h1>Załóż konto</h1>
-      <div class="form">${field('aName', 'Imię')}${field('aEmail', 'E-mail', 'email', 'email')}${field('aPass', 'Hasło (min. 8 znaków)', 'password', 'new-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doRegister">Załóż konto</button>${sync.cloud.google ? '<button type="button" data-acc="google">Załóż przez Google</button>' : ''}</div>
-      <p class="row"><button type="button" class="btn ghost small" data-acc="toLogin">Mam już konto</button></p>`,
-    reset: `<h1>Odzyskiwanie hasła</h1><p class="plain">Wyślemy na Twój e-mail jednorazowy kod. Wpiszesz go tutaj razem z nowym hasłem.</p>
-      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doResetStart">Wyślij kod</button><button type="button" data-acc="toLogin">Wróć</button></div>`,
-    resetCode: `<h1>Ustaw nowe hasło</h1><p class="plain">Wpisz kod z e-maila i nowe hasło.</p>
-      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aCode', 'Kod z e-maila', 'text', 'one-time-code')}${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doResetFinish">Zmień hasło i zaloguj</button><button type="button" data-acc="toLogin">Wróć</button></div>`,
-    confirm: `<h1>Potwierdź e-mail</h1><p class="plain">Wysłaliśmy e-mail z kodem potwierdzającym. Wpisz kod tutaj albo kliknij link w wiadomości – potem zaloguj się.</p>
-      <div class="form">${field('aEmail', 'E-mail', 'email', 'email')}${field('aCode', 'Kod z e-maila', 'text', 'one-time-code')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doConfirm">Potwierdź i zaloguj</button><button type="button" data-acc="doResend">Wyślij kod ponownie</button><button type="button" data-acc="toLogin">Kliknąłem link – logowanie</button></div>`,
-    newpass: `<h1>Ustaw nowe hasło</h1><div class="form">${field('aPass', 'Nowe hasło (min. 8 znaków)', 'password', 'new-password')}</div>
-      <div class="btns"><button type="button" class="cta" data-acc="doNewPass">Zapisz hasło</button></div>`,
+  if (gateEl) { renderAuth(gateEl.querySelector('.gate-card'), mode, msg, kind, true); return; }
+  const m = modal(`<div class="auth auth-modal"></div><button type="button" class="auth-x" data-close aria-label="Zamknij">×</button>`);
+  m.classList.add('auth-dlg');
+  m.addEventListener('close', () => m.classList.remove('auth-dlg'), { once: true });
+  renderAuth(m.querySelector('.auth-modal'), mode, msg, kind, false, m);
+}
+function renderAuth(root, mode, msg, kind, inGate, m) {
+  root.innerHTML = authViewHtml(mode, inGate);
+  const close = () => { if (inGate) closeGate(); else m.close(); };
+  const val = id => (root.querySelector('#' + id)?.value || '').trim();
+  const say = (t, k = 'info') => { const e = root.querySelector('#accMsg'); if (e) e.innerHTML = noteHtml(t, k); };
+  if (msg) say(msg, kind);
+  if (pendingLogin && root.querySelector('#aEmail') && mode === 'confirm') root.querySelector('#aEmail').value = pendingLogin.email;
+  const remembered = () => !!root.querySelector('#aRemember')?.checked;
+  const busy = async (btn, fn) => {
+    const all = root.querySelectorAll('button'); all.forEach(b => b.disabled = true); btn?.classList.add('busy');
+    try { await fn(); } catch (e) { say(e.message, 'err'); } finally { all.forEach(b => b.disabled = false); btn?.classList.remove('busy'); }
   };
-  const m = modal(`<div class="tag">Konto Blue Hour</div>${views[mode]}<p class="feedback ${msg && /^!/.test(msg) ? 'bad' : 'ok'}" id="accMsg">${esc(msg.replace(/^!/, ''))}</p><div class="btns"><button data-close>Zamknij</button></div>`);
-  const val = id => ($(id)?.value || '').trim();
-  const say = (t, bad = false) => { const e = $('accMsg'); if (e) { e.textContent = t; e.className = 'feedback ' + (bad ? 'bad' : 'ok'); } };
-  const busy = async (fn) => { m.querySelectorAll('button').forEach(b => b.disabled = true); try { await fn(); } catch (e) { say(e.message, true); } finally { m.querySelectorAll('button').forEach(b => b.disabled = false); } };
-  m.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+  root.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input:not([type=checkbox])')) { e.preventDefault(); root.querySelector('.cta')?.click(); } });
+  setTimeout(() => root.querySelector('input:not([type=checkbox])')?.focus(), 30);
+  root.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const a = b.dataset.acc;
-    if (a === 'toRegister') return accountDialog('register');
-    if (a === 'toLogin') return accountDialog('login');
-    if (a === 'toReset') return accountDialog('reset');
-    if (a === 'google') return busy(async () => { const r = await sync.signInGoogle(); if (r.external) say('Dokończ logowanie w przeglądarce, która się otworzyła. Potem wróć tutaj.'); });
-    if (a === 'doLogin') return busy(async () => { await sync.signIn(val('aEmail'), $('aPass').value); m.close(); toast('Zalogowano'); });
-    if (a === 'doRegister') return busy(async () => {
-      if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.');
-      const r = await sync.signUp(val('aEmail'), $('aPass').value, val('aName'));
-      if (r.needsConfirm) { const e = val('aEmail'); accountDialog('confirm', 'Konto utworzone. Sprawdź skrzynkę (także spam).'); $('aEmail').value = e; } else { m.close(); toast('Konto utworzone'); }
+    const go = (to, text = '', k = 'info') => { const e = val('aEmail'); accountDialog(to, text, k); const n = (gateEl || $('modal')).querySelector('#aEmail'); if (n && e && !n.value) n.value = e; };
+    if (a === 'toRegister') return go('register');
+    if (a === 'toLogin') return go('login');
+    if (a === 'toReset') return go('reset');
+    if (a === 'guest') return close();
+    if (a === 'google') return busy(b, async () => { const r = await sync.signInGoogle(); if (r.external) say('Dokończ logowanie w przeglądarce, która się otworzyła. Potem wróć tutaj.'); });
+    if (a === 'doLogin') return busy(b, async () => {
+      if (!val('aEmail') || !root.querySelector('#aPass').value) throw new Error('Wpisz e-mail i hasło.');
+      sync.setRemember(remembered());
+      await sync.signIn(val('aEmail'), root.querySelector('#aPass').value); close(); toast('Zalogowano');
     });
-    if (a === 'doResetStart') return busy(async () => { const e = val('aEmail'); await sync.resetStart(e); accountDialog('resetCode', 'Kod wysłany. Sprawdź skrzynkę (także spam).'); $('aEmail').value = e; });
-    if (a === 'doResetFinish') return busy(async () => { if ($('aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.resetFinish(val('aEmail'), val('aCode'), $('aPass').value); m.close(); toast('Hasło zmienione, zalogowano'); });
-    if (a === 'doConfirm') return busy(async () => { await sync.confirmSignup(val('aEmail'), val('aCode')); m.close(); toast('E-mail potwierdzony, zalogowano'); });
-    if (a === 'doResend') return busy(async () => { await sync.resendSignup(val('aEmail')); say('Wysłano ponownie. Sprawdź skrzynkę (także spam).'); });
-    if (a === 'doNewPass') return busy(async () => { await sync.changePassword($('aPass').value); m.close(); toast('Hasło zmienione'); });
+    if (a === 'doRegister') return busy(b, async () => {
+      if (!val('aEmail')) throw new Error('Wpisz adres e-mail.');
+      if (root.querySelector('#aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.');
+      sync.setRemember(remembered());
+      const r = await sync.signUp(val('aEmail'), root.querySelector('#aPass').value, val('aName'));
+      if (r.needsConfirm) { pendingLogin = { email: val('aEmail'), pass: root.querySelector('#aPass').value }; go('confirm', 'Konto założone. Zostało tylko potwierdzenie adresu.', 'ok'); }
+      else { close(); toast('Konto założone'); }
+    });
+    if (a === 'doConfirmLogin') return busy(b, async () => {
+      const e = val('aEmail');
+      if (!pendingLogin || pendingLogin.email !== e) { go('login', 'Zaloguj się e-mailem i hasłem.'); return; }
+      try { await sync.signIn(e, pendingLogin.pass); } catch (err) { if (/Potwierdź adres/.test(err.message)) throw new Error('Adres jeszcze nie jest potwierdzony. Kliknij link w e-mailu i spróbuj ponownie.'); throw err; }
+      pendingLogin = null; close(); toast('Zalogowano');
+    });
+    if (a === 'doConfirm') return busy(b, async () => { await sync.confirmSignup(val('aEmail'), val('aCode')); pendingLogin = null; close(); toast('Adres potwierdzony, zalogowano'); });
+    if (a === 'doResend') return busy(b, async () => { await sync.resendSignup(val('aEmail')); say('Jeśli adres nie był jeszcze potwierdzony, wysłaliśmy nowy link – może iść kilka minut. Jeśli link już klikałeś, po prostu się zaloguj.'); });
+    if (a === 'doResetStart') return busy(b, async () => { if (!val('aEmail')) throw new Error('Wpisz adres e-mail.'); await sync.resetStart(val('aEmail')); go('resetCode', 'Kod wysłany. Sprawdź skrzynkę, także spam.', 'ok'); });
+    if (a === 'doResetFinish') return busy(b, async () => { if (root.querySelector('#aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.resetFinish(val('aEmail'), val('aCode'), root.querySelector('#aPass').value); close(); toast('Hasło zmienione, zalogowano'); });
+    if (a === 'doNewPass') return busy(b, async () => { if (root.querySelector('#aPass').value.length < 8) throw new Error('Hasło musi mieć co najmniej 8 znaków.'); await sync.changePassword(root.querySelector('#aPass').value); close(); toast('Hasło zmienione'); });
   });
 }
+// bramka: przy każdym uruchomieniu, dopóki ktoś nie zaloguje się z „Zapamiętaj mnie” (albo wybierze ćwiczenie bez konta)
+function needGate() { return sync.cloud.configured && !sync.cloud.user && !/[?&]nogate\b/.test(location.search); }
+function openGate() {
+  return new Promise(res => {
+    gateResolve = res;
+    gateEl = document.createElement('div');
+    gateEl.id = 'gate';
+    gateEl.innerHTML = `<div class="gate-in"><p class="gate-brand"><svg class="brand-mark" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="4.5" height="14" rx="1"/><rect x="9.75" y="5" width="4.5" height="14" rx="1"/><rect x="16.5" y="5" width="4.5" height="14" rx="1"/><rect x="6.2" y="5" width="2.6" height="8" rx=".6" class="b"/><rect x="15.2" y="5" width="2.6" height="8" rx=".6" class="b"/></svg>Blue Hour</p><div class="gate-card auth"></div><p class="gate-foot">Piano Studio · jazz od pierwszego akordu</p></div>`;
+    document.body.appendChild(gateEl);
+    renderAuth(gateEl.querySelector('.gate-card'), 'login', '', 'info', true);
+  });
+}
+function closeGate() { if (!gateEl) return; gateEl.remove(); gateEl = null; const r = gateResolve; gateResolve = null; r?.(); }
 function m_close() { if ($('modal').open) $('modal').close(); }
 
 // ── ekran startowy: „Kontynuuj naukę” ──
@@ -2389,7 +2461,12 @@ async function boot() {
   if (sync.cloud.user) sync.syncNow();
   boot2();
 }
-function boot2() {
+async function boot2() {
+  if (needGate()) {
+    await openGate();
+    await new Promise(r => setTimeout(r, 250));       // daj czas na wczytanie zapisu konta po zalogowaniu
+    for (let i = 0; i < 2400 && $('modal').open; i++) await new Promise(r => setTimeout(r, 250)); // np. pytanie o przeniesienie postępu
+  }
   maybeTour();
   if (P.profile.level < 0) { openLesson(GROUPS[LEVELS[0].startIdx].ids[0], { force: true }); chooseLevel(true); return; }
   const back = C.comeback(P);
@@ -2418,7 +2495,7 @@ function startTour() {
 }
 function maybeTour(tries = 0) {
   if (S.tourSeen || /[?&]notour\b/.test(location.search) || tourOpen()) return;
-  if ($('modal').open && tries < 600) { setTimeout(() => maybeTour(tries + 1), 500); return; }
+  if (($('modal').open || gateEl) && tries < 600) { setTimeout(() => maybeTour(tries + 1), 500); return; }
   setTimeout(() => { if (!$('modal').open && !S.tourSeen) startTour(); else maybeTour(tries + 1); }, 700);
 }
 

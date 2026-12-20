@@ -4,5 +4,7 @@
 export const CLOUD = {
   url: 'https://fvioyzhkjabwqzxozowu.supabase.co',
   anonKey: 'sb_publishable_4cYK7AIW5yE_2knvYJhCzw_CYADS7B9',
+  // strona, na którą prowadzi link z e-maila potwierdzającego (musi być na liście Redirect URLs w Supabase)
+  confirmPage: 'https://iambryan01.github.io/Blue-hour/',
   google: false, // włącz po skonfigurowaniu dostawcy Google w Supabase (docs/KONTA.md, krok 3)
 };

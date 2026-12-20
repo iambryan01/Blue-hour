@@ -1,4 +1,4 @@
-# Blue Hour – raport z realizacji (2.0–2.4)
+# Blue Hour – raport z realizacji (2.0–2.5)
 
 Data: 19.12.2026. Środowisko budowania: Linux x86_64 (2 rdzenie, bez karty dźwiękowej, bez klawiatury MIDI, bez macOS i Windows).
 
@@ -277,3 +277,12 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - Logowanie Google ukryte (`google: false`) do czasu konfiguracji dostawcy w Google Cloud.
 - **Nie przetestowano** pełnej rejestracji i synchronizacji z aplikacji do tej bazy: środowisko budowania nie ma dostępu sieciowego do *.supabase.co. Interfejs kont jest przetestowany z podstawionym serwerem (accounts_flow 18/18), a baza – bezpośrednio (wyżej). Pierwszą prawdziwą rejestrację robi użytkownik.
 - Darmowy Supabase wysyła maks. kilka e-maili na godzinę z domyślnego serwera pocztowego; przy większej liczbie użytkowników trzeba podpiąć własny SMTP.
+
+
+# Wersja 2.5 – ekran logowania przy starcie, „Zapamiętaj mnie”, nowy wygląd okien konta
+- **Bramka przy starcie:** gdy konta są włączone, a nikt nie jest zalogowany, aplikacja zaczyna od ekranu logowania z zakładkami Logowanie / Rejestracja i przyciskiem „Ćwicz bez konta” (postęp zostaje wtedy na komputerze). Przewodnik i wybór poziomu czekają, aż bramka się zamknie.
+- **„Zapamiętaj mnie”:** bez zaznaczenia sesja trwa tylko do zamknięcia aplikacji (oznaczenie bieżącego uruchomienia w sessionStorage; przy następnym starcie zapisana sesja jest usuwana przed utworzeniem klienta Supabase). Z zaznaczeniem – logowanie nie jest potrzebne przy kolejnych uruchomieniach. Odświeżenie okna nie wylogowuje.
+- **Wygląd (przegląd Unslop):** etykiety nad polami, jedna szerokość kolumny, jedno główne działanie na ekran, komunikaty jako spokojne wiersze z ikoną (informacja / sukces / błąd) zamiast dużego kolorowego tekstu, bez wykrzykników. Znak rozpoznawczy: pasek klawiatury z podświetlonym Cmaj7 na górze karty. Enter wysyła formularz; puste pola i złe hasło mają komunikaty po polsku.
+- **Potwierdzanie e-maila:** ekran „Sprawdź skrzynkę” z przyciskiem „Kliknąłem link – zaloguj mnie” (hasło z rejestracji trzymane tylko w pamięci, do jednego logowania), kodem jako opcją i uczciwym komunikatem przy ponownym wysyłaniu (Supabase nie wysyła drugiego maila do potwierdzonego konta).
+- **Strona po kliknięciu linku:** gałąź `gh-pages` zawiera stronę „Adres e-mail potwierdzony” (z obsługą wygasłego linku). Wymaga włączenia GitHub Pages w ustawieniach repozytorium oraz ustawienia Site URL / Redirect URLs w Supabase – tego nie dało się zrobić z tego środowiska (brak uprawnień).
+- Testy: accounts_flow 29/29 (11 nowych: bramka, puste pola, złe hasło, zakładki, Enter, bez i z „Zapamiętaj mnie”, odświeżenie, gość, brak błędów JS – z podstawionym serwerem), ui_flow 54/54, v23_flow 22/22, node 44/44.

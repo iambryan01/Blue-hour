@@ -31,6 +31,7 @@ const isDirty = () => { try { return localStorage.getItem(dirtyKey()) === '1'; }
 export function initCloud(h) {
   hooks = { ...hooks, ...h };
   if (!cloud.configured) { setStatus('local'); return; }
+  forgetUnlessRemembered();
   cloud.client = window.supabase.createClient(CLOUD.url, CLOUD.anonKey, {
     auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: !window.__TAURI__, storageKey: 'bh-auth' },
   });
@@ -55,6 +56,16 @@ export function initCloud(h) {
   });
 }
 
+// „Zapamiętaj mnie”: bez niego sesja żyje tylko do zamknięcia aplikacji (sessionStorage znaczy bieżące uruchomienie)
+export function setRemember(on) { try { localStorage.setItem('bh-remember', on ? '1' : '0'); } catch {} }
+function forgetUnlessRemembered() {
+  try {
+    if (!sessionStorage.getItem('bh-live') && localStorage.getItem('bh-remember') !== '1')
+      Object.keys(localStorage).filter(k => k.startsWith('bh-auth')).forEach(k => localStorage.removeItem(k));
+    sessionStorage.setItem('bh-live', '1');
+  } catch {}
+}
+
 export async function currentUser() {
   if (!cloud.client) return null;
   const { data } = await cloud.client.auth.getSession();
@@ -76,7 +87,7 @@ export function plError(e) {
   return m || 'Nieznany błąd';
 }
 export async function signUp(email, password, name) {
-  const { data, error } = await cloud.client.auth.signUp({ email, password, options: { data: { name } } });
+  const { data, error } = await cloud.client.auth.signUp({ email, password, options: { data: { name }, ...(CLOUD.confirmPage ? { emailRedirectTo: CLOUD.confirmPage } : {}) } });
   if (error) throw new Error(plError(error));
   return { needsConfirm: !data.session };
 }
@@ -85,7 +96,7 @@ export async function confirmSignup(email, code) {
   if (error) throw new Error(plError(error));
 }
 export async function resendSignup(email) {
-  const { error } = await cloud.client.auth.resend({ type: 'signup', email });
+  const { error } = await cloud.client.auth.resend({ type: 'signup', email, ...(CLOUD.confirmPage ? { options: { emailRedirectTo: CLOUD.confirmPage } } : {}) });
   if (error) throw new Error(plError(error));
 }
 export async function signIn(email, password) {

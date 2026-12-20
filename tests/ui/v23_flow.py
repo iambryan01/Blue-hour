@@ -4,7 +4,7 @@ Dźwięk: liczymy wywołania Web Audio (oscylatory), nie słuchamy głośnika.""
 import asyncio, sys
 from playwright.async_api import async_playwright
 
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html?nogate'
 OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp'
 results = []
 def check(name, cond, info=''):

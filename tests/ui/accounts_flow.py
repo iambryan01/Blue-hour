@@ -7,7 +7,7 @@ Uruchom: python3 tests/ui/accounts_flow.py [url] [katalog_zrzutów]"""
 import asyncio, sys, json
 from playwright.async_api import async_playwright
 
-URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html?notour'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8765/index.html?notour&nogate'
 OUT = sys.argv[2] if len(sys.argv) > 2 else '/tmp'
 results = []
 def check(name, cond, info=''):
@@ -39,19 +39,19 @@ FAKE = r"""
 window.BH_CLOUD = { url: 'https://test.supabase.co', anonKey: 'test-anon' };
 (() => {
   const cbs = [];
-  let session = JSON.parse(localStorage.getItem('bh-fake-session') || 'null');
+  let session = JSON.parse(localStorage.getItem('bh-auth') || 'null');
   const emit = (ev) => cbs.forEach(cb => cb(ev, session));
   const call = (op, arg) => window.bhServer(op, arg);
   const client = {
     auth: {
       onAuthStateChange(cb) { cbs.push(cb); setTimeout(() => cb('INITIAL_SESSION', session), 0); return { data: { subscription: { unsubscribe() {} } } }; },
-      async getSession() { return { data: { session } }; },
+      async getSession() { session = JSON.parse(localStorage.getItem('bh-auth') || 'null'); return { data: { session } }; },
       async signInWithPassword({ email, password }) {
         const r = await call('signin', { email, password });
         if (r.error) return { error: { message: r.error } };
-        session = { user: r.user }; localStorage.setItem('bh-fake-session', JSON.stringify(session)); emit('SIGNED_IN'); return { data: { session } };
+        session = { user: r.user }; localStorage.setItem('bh-auth', JSON.stringify(session)); emit('SIGNED_IN'); return { data: { session } };
       },
-      async signOut() { session = null; localStorage.removeItem('bh-fake-session'); emit('SIGNED_OUT'); return {}; },
+      async signOut() { session = null; localStorage.removeItem('bh-auth'); emit('SIGNED_OUT'); return {}; },
       async signUp() { return { error: { message: 'nie w teście' } }; },
       async updateUser({ data }) { if (data?.name) session.user.user_metadata.name = data.name; return {}; },
       async resetPasswordForEmail() { return {}; }, async verifyOtp() { return {}; },
@@ -194,6 +194,46 @@ async def main():
         t = await A2.evaluate("""async () => { const t0 = performance.now(); for (let i = 0; i < 50; i++) { blueHourTest.midi(60, true); blueHourTest.midi(60, false); } return performance.now() - t0; }""")
         check('Synchronizacja nie blokuje obsługi MIDI (50 nut < 50 ms w wątku interfejsu)', t < 50, f'{t:.1f} ms')
         check('Brak błędów JavaScript', not (errA + errB + errA2), (errA + errB + errA2)[:3])
+        # ── bramka logowania przy starcie (bez ?nogate) ──
+        GATE = URL.replace('&nogate', '').replace('?nogate&', '?').replace('nogate', '')
+        gctx = await b.new_context(viewport={'width': 1366, 'height': 768})
+        await gctx.expose_binding('bhServer', lambda source, op, arg: server(source, op, arg))
+        await gctx.add_init_script(FAKE)
+        g = await gctx.new_page(); gerr = []
+        g.on('pageerror', lambda e: gerr.append(str(e)))
+        await g.goto(GATE); await g.wait_for_timeout(700)
+        check('Bramka: przy pierwszym uruchomieniu pokazuje logowanie', await g.is_visible('#gate .gate-card #aEmail') and await g.is_visible('#gate [data-acc="guest"]'))
+        check('Bramka: przewodnik i wybór poziomu czekają', not await g.is_visible('#tour') and not await g.evaluate("document.getElementById('modal').open"))
+        await g.screenshot(path=f'{OUT}/konta-bramka-logowanie.png')
+        await g.click('#gate [data-acc="doLogin"]'); await g.wait_for_timeout(150)
+        check('Bramka: puste pola → komunikat w karcie', 'Wpisz e-mail i hasło' in (await g.inner_text('#gate #accMsg')))
+        await g.fill('#gate #aEmail', 'brajan@test.pl'); await g.fill('#gate #aPass', 'zlehaslo')
+        await g.click('#gate [data-acc="doLogin"]'); await g.wait_for_timeout(300)
+        check('Bramka: złe hasło → komunikat błędu po polsku', await g.is_visible('#gate .notice.err') and 'Nieprawidłowy' in await g.inner_text('#gate .notice.err'))
+        await g.screenshot(path=f'{OUT}/konta-bramka-blad.png')
+        await g.click('#gate [data-acc="toRegister"]'); await g.wait_for_timeout(150)
+        check('Bramka: zakładka Rejestracja przenosi wpisany e-mail', await g.input_value('#gate #aEmail') == 'brajan@test.pl' and await g.is_visible('#gate #aName'))
+        await g.screenshot(path=f'{OUT}/konta-bramka-rejestracja.png')
+        await g.click('#gate [data-acc="toLogin"]'); await g.wait_for_timeout(150)
+        await g.fill('#gate #aPass', 'tajnehaslo1')
+        await g.press('#gate #aPass', 'Enter'); await g.wait_for_timeout(900)
+        check('Bramka: Enter loguje i zamyka bramkę', not await g.is_visible('#gate'))
+        g2 = await gctx.new_page(); await g2.goto(GATE); await g2.wait_for_timeout(800)
+        check('Bez „Zapamiętaj mnie”: po ponownym uruchomieniu znów logowanie', await g2.is_visible('#gate #aEmail'))
+        await g2.fill('#gate #aEmail', 'brajan@test.pl'); await g2.fill('#gate #aPass', 'tajnehaslo1')
+        await g2.check('#gate #aRemember'); await g2.click('#gate [data-acc="doLogin"]'); await g2.wait_for_timeout(900)
+        g3 = await gctx.new_page(); await g3.goto(GATE); await g3.wait_for_timeout(900)
+        check('Z „Zapamiętaj mnie”: kolejne uruchomienie bez logowania', not await g3.is_visible('#gate'))
+        await g3.reload(); await g3.wait_for_timeout(700)
+        check('Odświeżenie okna nie wylogowuje', not await g3.is_visible('#gate'))
+        gctx2 = await b.new_context(viewport={'width': 1366, 'height': 768})
+        await gctx2.expose_binding('bhServer', lambda source, op, arg: server(source, op, arg))
+        await gctx2.add_init_script(FAKE)
+        h = await gctx2.new_page(); await h.goto(GATE); await h.wait_for_timeout(700)
+        await h.click('#gate [data-acc="guest"]'); await h.wait_for_timeout(500)
+        check('„Ćwicz bez konta” zamyka bramkę i prowadzi do wyboru poziomu', not await h.is_visible('#gate') and await h.evaluate("document.getElementById('modal').open"))
+        check('Bramka: brak błędów JS', not gerr, gerr[:2])
+        await gctx.close(); await gctx2.close()
         await b.close()
     fails = [r for r in results if not r[1]]
     print(f'\n{len(results) - len(fails)}/{len(results)} PASS')

@@ -14,7 +14,7 @@ test('nauka działa bez internetu: kod kursu nie pobiera niczego z sieci', () =>
     assert.ok(!/\bfetch\s*\(|XMLHttpRequest|WebSocket|importScripts/.test(src), `${name}: bezpośrednie wywołanie sieciowe`);
     // adresy http(s): tylko link do licencji w oknie pomocy i adres zwrotny logowania na 127.0.0.1
     const urls = src.match(/https?:\/\/[^\s'"`<)]+/g) || [];
-    for (const u of urls) assert.ok((name === 'app.js' && /creativecommons\.org/.test(u)) || (name === 'sync.js' && /^http:\/\/127\.0\.0\.1/.test(u)) || (name === 'cloud-config.js' && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(u)), `${name}: ${u}`);
+    for (const u of urls) assert.ok((name === 'app.js' && /creativecommons\.org/.test(u)) || (name === 'sync.js' && /^http:\/\/127\.0\.0\.1/.test(u)) || (name === 'cloud-config.js' && /^https:\/\/([a-z0-9]+\.supabase\.co|iambryan01\.github\.io\/Blue-hour\/)$/.test(u)), `${name}: ${u}`);
   }
   // klucz w aplikacji jest wyłącznie publiczny (publishable / anon)
   const cc = readFileSync(new URL('../ui/js/cloud-config.js', import.meta.url), 'utf8');
