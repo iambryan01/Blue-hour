@@ -292,3 +292,9 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - Błąd: przy akordach, które mają też inne nazwy (np. D13♭9, D♭maj9), wiersz „Także: …” trafiał do kolumny symbolu (trzeci wiersz w siatce o dwóch wierszach), rozpychał ją i ściskał opis do kilku liter („d…”, „c…”).
 - Poprawka: w polu są dwa wiersze – opis i dźwięki; inne nazwy i pełny opis pokazuje dymek po najechaniu na pole. Długi symbol (np. F♯m7♭5/C) sam się zmniejsza, żeby opis zawsze miał miejsce; to samo w polu „Masz zagrać”.
 - Test regresji w v23_flow (D13♭9: opis ≥ 150 px obok symbolu).
+
+
+# Wersja 2.5.2 – głośniejsze dźwięki po ćwiczeniu, suwak głośności
+- Dźwięki sukcesu i błędu są domyślnie ok. 1,5× głośniejsze niż w 2.3 (60% na nowym suwaku).
+- „Audio i MIDI” → „Po ćwiczeniu”: suwak głośności 0–100% (krok 5%); przesunięcie odtwarza próbkę, 0% wycisza. Ustawienie zapisuje się na komputerze.
+- Testy: v23_flow 25/25 (suwak, domyślna wartość, wyciszenie przy 0%).

@@ -528,3 +528,7 @@ dialog .auth-title { font-size: 28px; margin: 0 0 8px; }
 .notice.ok svg { stroke: var(--mint); }
 .notice.err { background: var(--warn-soft); border-color: rgba(242, 164, 138, .25); }
 .notice.err svg { stroke: var(--warn); }
+
+.fxvol { display: inline-flex; align-items: center; gap: 8px; }
+.fxvol input[type=range] { width: 120px; }
+.fxvol span { min-width: 40px; color: var(--t3); font-size: 12px; }

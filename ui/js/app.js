@@ -10,7 +10,7 @@ import * as sync from './sync.js';
 import { mergeProgress } from './merge.js';
 const kframes = K.frames;
 import * as C from './course.js';
-import { setupFeedback, feedback, missText } from './feedback.js';
+import { setupFeedback, feedback, missText, sound } from './feedback.js';
 import { startTour as runTour, tourOpen } from './tour.js';
 import { pc, CIRCLE, keyInfo, spellChord, fmt, setPolishNames, defaultSpell, nameWithOctave } from './theory.js';
 import { PART, targetNotes, trans, demoPattern, bandPattern, clickPattern, rhythmPattern, takeToEvents, gradeRhythm, analyzeTake, writeMidi, chordMarkers } from './music.js';
@@ -2283,7 +2283,7 @@ async function openSettings() {
     <h2>Nauka</h2><div class="form">
       <label>Nazwy nut</label><select id="sNames"><option value="0">Międzynarodowe (B = polskie H)</option><option value="1" ${S.polishNames ? 'selected' : ''}>Polskie (H, B)</option></select>
       <label>Egzamin</label><label><input type="checkbox" id="sHide" ${S.hideReadoutInExam ? 'checked' : ''}> ukryj odczyt akordu podczas egzaminu</label>
-      <label>Po ćwiczeniu</label><div class="row"><label><input type="checkbox" id="sFxSound" ${S.fxSound !== false ? 'checked' : ''}> krótki dźwięk</label><label><input type="checkbox" id="sFxAnim" ${S.fxAnim !== false ? 'checked' : ''}> pochwała na ekranie</label></div>
+      <label>Po ćwiczeniu</label><div class="row"><label><input type="checkbox" id="sFxSound" ${S.fxSound !== false ? 'checked' : ''}> krótki dźwięk</label><label class="fxvol">głośność <input type="range" id="sFxVol" min="0" max="100" step="5" value="${Math.round((S.fxVol ?? 0.6) * 100)}" aria-label="Głośność dźwięków po ćwiczeniu"><span class="mono" id="sFxVolV">${Math.round((S.fxVol ?? 0.6) * 100)}%</span></label><label><input type="checkbox" id="sFxAnim" ${S.fxAnim !== false ? 'checked' : ''}> pochwała na ekranie</label></div>
       <label>Przewodnik</label><div class="row"><button id="sTour">Pokaż przewodnik po aplikacji</button></div>
       <label>Kalibracja rytmu</label><div class="row"><button id="sCal">Kalibruj (8 uderzeń z klikiem)</button><span class="dim">obecnie ${P.calibrationMs || 0} ms</span></div>
     </div>
@@ -2314,6 +2314,8 @@ async function openSettings() {
   $('sHide').onchange = e => { S.hideReadoutInExam = e.target.checked; save(); };
   $('sFxSound').onchange = e => { S.fxSound = e.target.checked; save(); if (S.fxSound) feedback('round', { text: 'Tak brzmi sukces' }); };
   $('sFxAnim').onchange = e => { S.fxAnim = e.target.checked; save(); };
+  let volT = 0;
+  $('sFxVol').oninput = e => { S.fxVol = +e.target.value / 100; $('sFxVolV').textContent = e.target.value + '%'; save(); clearTimeout(volT); volT = setTimeout(() => sound('ok'), 120); };
   $('sTour').onclick = () => { m.close(); startTour(); };
   $('sCal').onclick = () => { m.close(); calibrate(); };
   const tick = async () => { if (!m.open || !$('sStats')) return; const s = await api.audioStatus(); const el = $('sStats'); if (!el) return; el.textContent = statsText(s); setTimeout(tick, 500); };

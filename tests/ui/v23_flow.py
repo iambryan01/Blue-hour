@@ -121,6 +121,17 @@ async def main():
         await pg.wait_for_timeout(1900)
         gone = await pg.evaluate("() => { const c = document.getElementById('cheer'); return !c || c.hidden || !c.classList.contains('on'); }")
         check('Pochwała znika sama po chwili', gone)
+        # głośność dźwięków: domyślnie 60% (1,5× głośniej niż w 2.3), suwak w „Audio i MIDI”
+        await pg.click('#settingsBtn'); await pg.wait_for_timeout(300)
+        check('Suwak głośności dźwięków w „Audio i MIDI” (domyślnie 60%)', await pg.input_value('#sFxVol') == '60')
+        await pg.evaluate("() => { const r = document.getElementById('sFxVol'); r.value = 0; r.dispatchEvent(new Event('input')); }")
+        await pg.evaluate('window.__osc = []')
+        await pg.evaluate("async () => (await import('./js/feedback.js')).sound('ok')")
+        n0 = await pg.evaluate('window.__osc.length')
+        await pg.evaluate("() => { const r = document.getElementById('sFxVol'); r.value = 60; r.dispatchEvent(new Event('input')); }")
+        await pg.wait_for_timeout(200)
+        await pg.click('#modal [data-close]'); await pg.wait_for_timeout(150)
+        check('Głośność 0% wycisza dźwięki', n0 == 0, n0)
         # wyłączenie dźwięku w ustawieniach
         await pg.click('#settingsBtn'); await pg.wait_for_timeout(300)
         await pg.uncheck('#sFxSound'); await pg.uncheck('#sFxAnim')

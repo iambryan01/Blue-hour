@@ -59,7 +59,10 @@ export function sound(kind) {
   if (prefs().fxSound === false) return false;
   const c = ac(); if (!c) return false;
   const t0 = c.currentTime + 0.01;
-  for (const [m, dt, dur, g] of SOUNDS[kind] || []) tone(c, t0 + dt, F(m), dur, g);
+  // głośność z „Audio i MIDI” (0–100%, domyślnie 60%); 60% ≈ 1,5× głośniej niż w 2.3
+  const v = prefs().fxVol ?? 0.6, k = v * 2.5;
+  if (k <= 0) return false;
+  for (const [m, dt, dur, g] of SOUNDS[kind] || []) tone(c, t0 + dt, F(m), dur, Math.min(0.4, g * k));
   return true;
 }
 

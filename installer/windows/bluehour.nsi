@@ -11,10 +11,10 @@ ManifestDPIAware true
   !error "Podaj -DSRC=katalog z plikami aplikacji"
 !endif
 !ifndef OUT
-  !define OUT "Blue-Hour-2.5.1-Windows-x64-Setup.exe"
+  !define OUT "Blue-Hour-2.5.2-Windows-x64-Setup.exe"
 !endif
 !define APPNAME "Blue Hour"
-!define APPVER "2.5.1"
+!define APPVER "2.5.2"
 !define EXE "Blue Hour.exe"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BlueHourPianoStudio"
 !define WV2KEY "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -25,7 +25,7 @@ InstallDir "$LOCALAPPDATA\Programs\Blue Hour"
 InstallDirRegKey HKCU "Software\BlueHour" "InstallDir"
 BrandingText "Blue Hour ${APPVER}"
 
-VIProductVersion "2.5.1.0"
+VIProductVersion "2.5.2.0"
 VIAddVersionKey /LANG=1045 "ProductName" "Blue Hour – Piano Studio"
 VIAddVersionKey /LANG=1045 "FileDescription" "Instalator Blue Hour – Piano Studio"
 VIAddVersionKey /LANG=1045 "FileVersion" "${APPVER}"
