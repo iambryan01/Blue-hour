@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blue Hour – konto</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg: #0b0d14; --card: #11141c; --line: rgba(255,255,255,.08); --t1: #eef0f5; --t2: #a9afbd; --mint: #9fe8c3; --warn: #f2a48a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--t1); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+  main { width: 100%; max-width: 440px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
+  .brand { color: var(--t2); font-size: 14px; margin: 0 0 24px; letter-spacing: .02em; }
+  svg { width: 40px; height: 40px; fill: none; stroke: var(--mint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .bad svg { stroke: var(--warn); }
+  h1 { font-size: 24px; font-weight: 500; margin: 16px 0 8px; }
+  p { color: var(--t2); margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<main id="m">
+  <p class="brand">Blue Hour · Piano Studio</p>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>
+  <h1>Adres e-mail potwierdzony</h1>
+  <p>Wróć do aplikacji Blue Hour i zaloguj się swoim e-mailem i hasłem. Postęp będzie się zapisywał na koncie automatycznie.</p>
+  <p>Tę kartę możesz zamknąć.</p>
+</main>
+<script>
+  // Supabase dopisuje błąd w adresie (np. link wygasł albo był już użyty)
+  const q = new URLSearchParams(location.hash.slice(1) + '&' + location.search.slice(1));
+  if (q.get('error') || q.get('error_code')) {
+    const m = document.getElementById('m'); m.classList.add('bad');
+    const used = /expired|invalid/i.test(q.get('error_description') || q.get('error_code') || '');
+    m.querySelector('svg').innerHTML = '<circle cx="12" cy="12" r="10.5"/><path d="M12 7.5v6"/><path d="M12 16.6v.1"/>';
+    m.querySelector('h1').textContent = used ? 'Ten link już nie działa' : 'Nie udało się potwierdzić adresu';
+    m.querySelectorAll('p')[1].textContent = used
+      ? 'Link był już użyty albo wygasł. Jeśli wcześniej go klikałeś, konto jest pewnie potwierdzone – spróbuj się zalogować w aplikacji. Jeśli nie, w oknie „Potwierdź e-mail” wybierz „Wyślij kod ponownie”.'
+      : 'Spróbuj zalogować się w aplikacji. Jeśli pojawi się prośba o potwierdzenie, wybierz „Wyślij kod ponownie”.';
+    m.querySelectorAll('p')[2].textContent = '';
+  }
+</script>
+</body>
+</html>
