@@ -259,3 +259,10 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - Dźwięki sprawdzono wyłącznie programowo (częstotliwości i liczba tonów), nie odsłuchowo na sprzęcie.
 
 Źródła: blog.duolingo.com (improving-the-streak, how-duolingo-streak-builds-habit), making.duolingo.com (streaki), design.duolingo.com/writing/voice, uxplanet.org (analiza Duolingo), praca dyplomowa LUP Lund o kontynuacji korzystania z Duolingo, stuff.tv i hackernoon (porównania aplikacji do pianina), roli.com (rodzaje informacji zwrotnej).
+
+
+# Wersja 2.3.1 – losowanie bez powtórek, czytelny wynik przy słuchu
+- **Losowanie** (`pickFresh` w kinds.js): każdy akord wylosowany w tej rundzie ma mniejszą szansę na ponowne wylosowanie; ten sam co przed chwilą jest rzadki, trzy razy z rzędu – nigdy. Przy dwóch odpowiedziach kara jest łagodniejsza (powtórka ok. 20%), żeby nie dało się zgadywać przez eliminację. Dotyczy ćwiczeń i sprawdzianów słuchowych, rozpoznawania w lekcjach z graniem i wariantów brzmień; przy ćwiczeniach z transpozycją kolejny przykład jest zawsze w innej tonacji. Test statystyczny (20 000 rund): 0 potrójnych powtórzeń, powtórka zaraz po sobie < 8% przy 4 odpowiedziach (czysty los: 25%).
+- **Wynik odpowiedzi:** zamiast samego „Tak” – karta z odhaczeniem „Dobrze · Molowy” albo „Tym razem: Durowy” (z wyjaśnieniem różnicy), poprawna odpowiedź podświetlona na zielono, Twoja błędna – na pomarańczowo.
+- **Co dalej:** pasek kropek pokazuje, który to akord z ilu i które trafiłeś; przycisk zmienia się na „Następny akord”, a karta mówi, ile akordów zostało. Przyciski odpowiedzi są przygaszone, dopóki nie odtworzysz następnego.
+- Przy słuchu nie ma już osobnej plakietki pochwały (wynik jest w karcie); krótki dźwięk sukcesu/błędu został.

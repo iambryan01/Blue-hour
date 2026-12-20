@@ -478,7 +478,7 @@ function phaseDone() {
     if (L.justCompleted) fx = 'lesson';
     L.checkErrors = L.errors;
     L.phase = earApplies() ? 'ear' : 'summary';
-    if (L.phase === 'ear') L.ear = { round: 0, ok: 0, want: null, last: null };
+    if (L.phase === 'ear') L.ear = { round: 0, ok: 0, want: null, last: null, res: [], hist: [] };
     L.msg = '';
     if (L.daily && L.phase === 'summary') dailyItemDone();
   }
@@ -739,11 +739,26 @@ function earStageHtml() {
     return `<p class="round">Rozpoznanie ze słuchu</p><p class="big-sym small">${e.ok} / 3</p><p class="feedback ${e.ok === 3 ? 'ok' : 'bad'}">${e.ok === 3 ? 'Wszystkie trzy rozpoznane' : `${e.last && !e.last.ok ? `Ostatnio: to był ${esc(e.last.want)}. ${esc(earWhy(e.last.want, e.last.got))} ` : ''}Wróć do przykładu i posłuchaj różnicy jeszcze raz – potem spróbuj ponownie`}</p>
       <div class="stage-next"><button type="button" class="btn ghost" data-act="earStart">Jeszcze raz</button><button type="button" class="btn primary large" data-act="toSummary">Podsumowanie</button></div>`;
   }
-  return `<p class="round">Rozpoznanie ze słuchu · runda ${e.round + 1} z 3</p>
-    <div class="big-task"><p class="big-label">Co słyszysz?</p><p><button type="button" class="btn primary large" data-act="earPlay">Odtwórz akord</button></p></div>
-    <div class="answers">${opts.map(d => `<button type="button" class="btn answer" data-act="earAnswer" data-v="${esc(d)}">${esc(d)}</button>`).join('')}</div>
-    <p class="feedback ${e.last ? (e.last.ok ? 'ok' : 'bad') : ''}">${e.last ? (e.last.ok ? 'Tak' : `To był ${esc(e.last.want)}. ${esc(earWhy(e.last.want, e.last.got))}`) : 'Klawisze się nie podświetlają – odpowiedz po samym brzmieniu.'}</p>`;
+  const waiting = !e.want, shown = waiting && e.last;
+  return `<p class="round"><span>Rozpoznanie ze słuchu · akord ${e.round + 1} z 3</span>${earDots(3, e.res || [], e.round)}</p>
+    <div class="big-task"><p class="big-label">${waiting && e.round ? 'Gotowy na kolejny?' : 'Co słyszysz?'}</p><p><button type="button" class="btn ${waiting ? 'primary' : 'ghost'} large" data-act="earPlay">${!waiting ? 'Odtwórz jeszcze raz' : e.round ? 'Następny akord' : 'Odtwórz akord'}</button></p></div>
+    <div class="answers${waiting ? ' wait' : ''}">${opts.map(d => `<button type="button" class="btn answer${shown && d === e.last.want ? ' is-ok' : ''}${shown && !e.last.ok && d === e.last.got ? ' is-bad' : ''}" data-act="earAnswer" data-v="${esc(d)}"${waiting ? ' aria-disabled="true"' : ''}>${esc(d)}</button>`).join('')}</div>
+    ${waiting ? earResult(e.last, e.last?.want, 3 - e.round, e.last && !e.last.ok ? esc(earWhy(e.last.want, e.last.got)) : '') : '<p class="feedback" role="status">Słuchaj – potem wybierz odpowiedź.</p>'}`;
 }
+// pasek rund: zielone – trafione, przygaszone – nie, obramowane – teraz
+function earDots(total, res, cur) {
+  return `<span class="ear-dots" role="img" aria-label="Trafione ${res.filter(Boolean).length} z ${res.length}">${Array.from({ length: total }, (_, i) =>
+    `<i class="${i < res.length ? (res[i] ? 'ok' : 'bad') : i === cur ? 'now' : ''}"></i>`).join('')}</span>`;
+}
+// wynik ostatniej odpowiedzi + co dalej
+function earResult(last, wantLabel, left, extra = '') {
+  if (!last) return '<p class="feedback" role="status">Klawisze się nie podświetlają – odpowiedz po samym brzmieniu.</p>';
+  const next = left > 0 ? `Został${left === 1 ? '' : left < 5 ? 'y' : 'o'} ${left} ${left === 1 ? 'akord' : left < 5 ? 'akordy' : 'akordów'} – kliknij „Następny akord”` : 'To był ostatni akord';
+  return `<div class="ear-result ${last.ok ? 'ok' : 'bad'}" role="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true">${last.ok ? '<circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.2 3.2L17 9"/>' : '<circle cx="12" cy="12" r="10.5"/><path d="M12 7.5v6"/><path d="M12 16.6v.1"/>'}</svg>
+    <div><p class="ear-verdict">${last.ok ? `Dobrze · ${esc(wantLabel)}` : `Tym razem: ${esc(wantLabel)}`}</p>${extra ? `<p class="ear-why">${extra}</p>` : ''}<p class="ear-next">${next}</p></div></div>`;
+}
+
 function earWhy(want, got) {
   const q = s => qualityBySymbol((s.match(/^[A-G](?:♭|♯)?(.*)$/) || [])[1] || '');
   const a = q(want), b = got ? q(got) : null;
@@ -928,13 +943,14 @@ const actions = {
   restart: () => { if (L.mode === 'exam') return; L.pos = 0; L.errors = 0; L.msg = ''; L.bad = false; newAttempt(); renderTaskOnly(); },
   dict: () => setView('dict'),
   rhythm: () => startRhythm(false),
-  earStart: () => { L.ear = { round: 0, ok: 0, want: null, last: null }; render(); },
+  earStart: () => { L.ear = { round: 0, ok: 0, want: null, last: null, res: [], hist: [] }; render(); },
   earPlay: () => earPlay(),
   earAnswer: d => {
     const e = L.ear; if (!e) return;
     if (!e.want) { toast('Najpierw odtwórz akord'); return; }
     const ok = d.v === e.want;
     e.ok += ok ? 1 : 0; e.last = { ok, want: e.want, got: d.v }; e.round++; e.want = null;
+    (e.res ||= []).push(ok);
     const t = (P.techniques['słuch'] ||= { ok: 0, err: 0, clean: 0 }); if (ok) t.ok++; else t.err++;
     save(); renderTaskOnly();
     feedback(ok ? 'ear' : 'miss');
@@ -973,7 +989,7 @@ function earPlay() {
   const l = LESSONS[L.id];
   const opts = seq().map(s => [symbolOf(s, L.k, l), targetNotes(s, L.k)]);
   const uniq = [...new Map(opts).entries()];
-  if (!e.want) { const pick = uniq[Math.floor(Math.random() * uniq.length)]; e.want = pick[0]; e.notes = pick[1]; }
+  if (!e.want) { const i = K.pickFresh(uniq.length, e.hist ||= []); e.hist.push(i); const pick = uniq[i]; e.want = pick[0]; e.notes = pick[1]; renderTaskOnly(); }
   // bez podświetlania klawiszy – żeby nie zdradzić odpowiedzi
   if (J.playing || rhythmPat) { toast('Najpierw zatrzymaj podkład'); return; }
   api.play(demoPattern([e.notes], { bpm: P.bpm }));
@@ -1123,7 +1139,7 @@ function openStart() {
   const isCheck = L.stage === 'check';
   if (l.task === 'ear') {
     const rounds = l.ear.rounds || 6;
-    L.T = { kind: 'ear', round: 0, rounds, ok: 0, want: null, last: null, check: isCheck };
+    L.T = { kind: 'ear', round: 0, rounds, ok: 0, want: null, last: null, check: isCheck, res: [], hist: [], nHist: {} };
   } else if (l.task === 'explore') {
     const goals = isCheck ? K.shuffle(l.explore.goals) : l.explore.goals.slice();
     L.T = { kind: 'explore', goals, gi: 0, last: null, results: [], free: [], check: isCheck };
@@ -1145,20 +1161,24 @@ function earTaskHtml(isCheck) {
       <p class="feedback ${ok ? 'ok' : 'bad'}">${ok ? 'Zaliczone' : `Do zaliczenia potrzeba ${need}. Wróć do przykładu, posłuchaj brzmień jeszcze raz i spróbuj ponownie`}</p>
       <div class="stage-next"><button type="button" class="btn ghost" data-act="openRestart">Jeszcze raz</button>${ok ? `<button type="button" class="btn primary large" data-act="openPass">${isCheck ? 'Podsumowanie' : 'Dalej'}</button>` : `<button type="button" class="btn" data-act="stage" data-s="example">Wróć do przykładu</button>`}</div>`;
   }
-  return `<p class="round">${isCheck ? 'Sprawdzian' : 'Ćwiczenie'} · runda ${T.round + 1} z ${T.rounds} · poprawnie: ${T.ok}</p>
-    <div class="big-task"><p class="big-label">${esc(E.q)}</p><p><button type="button" class="btn primary large" data-act="earGo">${T.want == null ? 'Odtwórz' : 'Odtwórz jeszcze raz'}</button></p></div>
-    <div class="answers">${E.items.map((it, i) => `<button type="button" class="btn answer" data-act="earPick" data-i="${i}">${esc(it.label)}</button>`).join('')}</div>
-    <p class="feedback ${T.last ? (T.last.ok ? 'ok' : 'bad') : ''}" role="status">${T.last ? (T.last.ok ? 'Tak' : `To było: ${esc(E.items[T.last.want].label)}`) : 'Klawisze się nie podświetlają – odpowiedz po samym brzmieniu.'}</p>
-    ${!isCheck && T.last && !T.last.ok ? `<p class="concept-act"><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.want}">Posłuchaj: ${esc(E.items[T.last.want].label)}</button><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.got}">Posłuchaj: ${esc(E.items[T.last.got].label)}</button></p>` : ''}`;
+  const waiting = T.want == null, shown = waiting && T.last;
+  return `<p class="round"><span>${isCheck ? 'Sprawdzian' : 'Ćwiczenie'} · akord ${T.round + 1} z ${T.rounds}</span>${earDots(T.rounds, T.res || [], T.round)}<span class="ear-score">poprawnie: ${T.ok}</span></p>
+    <div class="big-task"><p class="big-label">${waiting && T.round ? 'Gotowy na kolejny?' : esc(E.q)}</p><p><button type="button" class="btn ${waiting ? 'primary' : 'ghost'} large" data-act="earGo">${!waiting ? 'Odtwórz jeszcze raz' : T.round ? 'Następny akord' : 'Odtwórz'}</button></p></div>
+    <div class="answers${waiting ? ' wait' : ''}">${E.items.map((it, i) => `<button type="button" class="btn answer${shown && i === T.last.want ? ' is-ok' : ''}${shown && !T.last.ok && i === T.last.got ? ' is-bad' : ''}" data-act="earPick" data-i="${i}"${waiting ? ' aria-disabled="true"' : ''}>${esc(it.label)}</button>`).join('')}</div>
+    ${waiting ? earResult(T.last, T.last && E.items[T.last.want].label, T.rounds - T.round) : '<p class="feedback" role="status">Słuchaj – potem wybierz odpowiedź.</p>'}
+    ${!isCheck && waiting && T.last && !T.last.ok ? `<p class="concept-act"><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.want}">Posłuchaj: ${esc(E.items[T.last.want].label)}</button><button type="button" class="btn small" data-act="earItemPlay" data-i="${T.last.got}">Posłuchaj: ${esc(E.items[T.last.got].label)}</button></p>` : ''}`;
 }
 function earGo() {
   const l = LESSONS[L.id], T = L.T, E = l.ear;
   if (J.playing || rhythmPat) { toast('Najpierw zatrzymaj podkład'); return; }
   if (T.want == null) {
-    T.want = Math.floor(Math.random() * E.items.length);
+    T.want = K.pickFresh(E.items.length, T.hist ||= []);
+    T.hist.push(T.want);
     const it = E.items[T.want];
-    T.n = it.n[Math.floor(Math.random() * it.n.length)];
-    T.k = E.transpose ? Math.floor(Math.random() * 12) : 0;
+    const nh = (T.nHist ||= {})[T.want] ||= [];
+    const ni = K.pickFresh(it.n.length, nh); nh.push(ni);
+    T.n = it.n[ni];
+    T.k = E.transpose ? (T.k == null ? Math.floor(Math.random() * 12) : (T.k + 1 + Math.floor(Math.random() * 11)) % 12) : 0;
     T.swing = it.swing || 0.5;
   }
   playDemo(kframes(T.n, T.k), { melodic: E.melodic || T.n.split('|').length > 1, swing: T.swing, hidden: true, quiet: true, bpm: E.rhythmic ? 120 : null });
@@ -1170,6 +1190,7 @@ function earPick(i) {
   const ok = i === T.want;
   T.last = { ok, want: T.want, got: i };
   if (ok) T.ok++;
+  (T.res ||= []).push(ok);
   T.round++; T.want = null;
   C.recordAttempt(P, L.id, { phase: 'ear', key: 0, ok, errors: ok ? 0 : 1, hints: !T.check });
   savePos(); save();

@@ -146,3 +146,22 @@ export function frames(str, k = 0) {
 }
 
 export function shuffle(a, rnd = Math.random) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/** Losowanie bez nudnych powtórek: każde wylosowanie w tej rundzie zmniejsza szansę na ten sam wynik,
+ *  ten sam co przed chwilą jest rzadki, a trzy razy z rzędu – nigdy. hist = indeksy wylosowane w tej rundzie.
+ *  Przy dwóch odpowiedziach kara jest łagodniejsza, żeby nie dało się zgadywać przez eliminację. */
+export function pickFresh(n, hist = [], rnd = Math.random) {
+  if (n <= 1) return 0;
+  const two = n <= 2, last = hist[hist.length - 1], prev = hist[hist.length - 2];
+  const w = [];
+  for (let i = 0; i < n; i++) {
+    const c = hist.reduce((a, h) => a + (h === i), 0);
+    let x = 1 / (1 + c) ** (two ? 1 : 2);
+    if (i === last) x *= two ? 0.5 : 0.25;
+    if (i === last && i === prev) x = 0;
+    w.push(x);
+  }
+  let r = rnd() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < n; i++) { r -= w[i]; if (r < 0) return i; }
+  return w.findLastIndex(x => x > 0);
+}

@@ -93,6 +93,7 @@ export function celebrate(text, { big = false, anchor = null } = {}) {
 export function feedback(kind, opts = {}) {
   if (kind === 'miss') { sound('miss'); return; }
   if (kind === 'step') { sound('step'); return; }
+  if (kind === 'ear') { sound('ok'); return; }   // przy słuchu wynik i „co dalej” pokazuje karta pod odpowiedziami
   const big = kind === 'lesson' || kind === 'exam';
   sound(big ? 'lesson' : 'ok');
   return celebrate(opts.text || praise(kind), { big, anchor: opts.anchor });

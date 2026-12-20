@@ -90,7 +90,7 @@ async function mockInvoke(cmd, a = {}) {
     case 'save_state': try { localStorage.bh2progress = a.progress; localStorage.bh2settings = a.settings; } catch {} return true;
     case 'backup_state': try { localStorage['bh2backup-' + Date.now()] = localStorage.bh2progress || ''; } catch {} return 'localStorage';
     case 'save_file': { const blob = new Blob([new Uint8Array(a.data)]); const el = document.createElement('a'); el.href = URL.createObjectURL(blob); el.download = a.name; el.click(); return a.name; }
-    case 'app_info': return { version: '2.3.0 (podgląd w przeglądarce)', native: false, dataDir: 'localStorage' };
+    case 'app_info': return { version: '2.3.1 (podgląd w przeglądarce)', native: false, dataDir: 'localStorage' };
     case 'now_ms': return nowMs();
     default: return null;
   }
