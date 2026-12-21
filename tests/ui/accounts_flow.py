@@ -57,7 +57,7 @@ window.BH_CLOUD = { url: 'https://test.supabase.co', anonKey: 'test-anon' };
       async resetPasswordForEmail() { return {}; }, async verifyOtp() { return {}; },
       async exchangeCodeForSession() { return {}; }, async signInWithOAuth() { return { data: { url: 'https://example.invalid' } }; },
     },
-    from() { return { select() { return { eq() { return { async maybeSingle() { const r = await call('pull', { uid: session.user.id }); return r.error ? { error: { message: r.error } } : { data: r.data }; } }; } }; } }; },
+    from() { return { select() { return { eq() { return { async maybeSingle() { await new Promise(r => setTimeout(r, window.__pullDelay || 0)); const r = await call('pull', { uid: session.user.id }); return r.error ? { error: { message: r.error } } : { data: r.data }; } }; } }; } }; },
     async rpc(name, args) {
       if (name === 'save_progress') { const r = await call('save', { uid: session.user.id, doc: args.p_doc, base: args.p_base }); return r.error ? { error: { message: r.error } } : { data: r.data }; }
       if (name === 'delete_my_account') { await call('delete', { uid: session.user.id }); return {}; }
@@ -199,6 +199,7 @@ async def main():
         gctx = await b.new_context(viewport={'width': 1366, 'height': 768})
         await gctx.expose_binding('bhServer', lambda source, op, arg: server(source, op, arg))
         await gctx.add_init_script(FAKE)
+        await gctx.add_init_script('window.__pullDelay = 1200')
         g = await gctx.new_page(); gerr = []
         g.on('pageerror', lambda e: gerr.append(str(e)))
         await g.goto(GATE); await g.wait_for_timeout(700)
@@ -218,6 +219,9 @@ async def main():
         await g.fill('#gate #aPass', 'tajnehaslo1')
         await g.press('#gate #aPass', 'Enter'); await g.wait_for_timeout(900)
         check('Bramka: Enter loguje i zamyka bramkę', not await g.is_visible('#gate'))
+        await g.wait_for_timeout(1800)
+        st = await g.evaluate("() => ({ modal: document.getElementById('modal').open, level: blueHourTest.progress().profile.level, done: Object.values(blueHourTest.progress().lessons || {}).filter(x => x.done).length, tour: !!document.getElementById('tour') })")
+        check('Nowy komputer, konto z postępem (wolne łącze): bez pytania o poziom i bez przewodnika, postęp pobrany', not st['modal'] and st['level'] >= 0 and st['done'] > 0 and not st['tour'], st)
         g2 = await gctx.new_page(); await g2.goto(GATE); await g2.wait_for_timeout(800)
         check('Bez „Zapamiętaj mnie”: po ponownym uruchomieniu znów logowanie', await g2.is_visible('#gate #aEmail'))
         await g2.fill('#gate #aEmail', 'brajan@test.pl'); await g2.fill('#gate #aPass', 'tajnehaslo1')

@@ -1414,11 +1414,13 @@ function relTime(t) {
   return d.toLocaleDateString('pl-PL');
 }
 
+// pierwsza synchronizacja po zalogowaniu: start aplikacji czeka na nią, zanim zapyta o poziom
+let authSettled = null;
 async function onAuthChange({ event, user, error }) {
   if (event === 'ERROR') { toast(error, 5000); return; }
   if (event === 'PASSWORD_RECOVERY') { accountDialog('newpass'); return; }
   const uid = user?.id || null;
-  if ((P.owner || null) === uid) { if (uid) { sync.startTimers(); sync.syncNow(); } renderSyncBadge(); return; }
+  if ((P.owner || null) === uid) { if (uid) { sync.startTimers(); authSettled = sync.syncNow(); } renderSyncBadge(); return; }
   // zmiana konta na tym urządzeniu: odłóż bieżący zapis, wczytaj zapis właściwego konta
   stopAll();
   const guest = !P.owner ? P : null;
@@ -1431,15 +1433,16 @@ async function onAuthChange({ event, user, error }) {
     // pierwsze logowanie na tym urządzeniu: zaproponuj przeniesienie postępu gościa
     let offered = false; try { offered = !!localStorage.getItem('bh-migrated:' + uid); } catch {}
     if (guest && hasProgress(guest) && !offered) {
+      let settle; authSettled = new Promise(r => { settle = r; });
       let remote = null; try { remote = (await sync.pull()).doc; } catch {}
-      migrateDialog(guest, remote, uid);
-    } else sync.syncNow();
+      migrateDialog(guest, remote, uid, settle);
+    } else authSettled = sync.syncNow();
   }
   renderSyncBadge();
   openHome();
 }
 
-function migrateDialog(guest, remote, uid) {
+function migrateDialog(guest, remote, uid, settle = () => {}) {
   const g = countDone(guest), r = countDone(remote);
   const m = modal(`<div class="tag">Konto</div><h1>Przenieść postęp na konto?</h1>
     <p>Na tym urządzeniu jest postęp z nauki bez konta: <b>${g}</b> ${g === 1 ? 'zaliczona lekcja' : 'zaliczonych lekcji'}.${remote ? ` Na koncie w chmurze jest już <b>${r}</b>.` : ''}</p>
@@ -1449,7 +1452,7 @@ function migrateDialog(guest, remote, uid) {
   const done = merge => {
     try { localStorage.setItem('bh-migrated:' + uid, '1'); } catch {}
     if (merge) { const mine = structuredClone(guest); mine.owner = uid; P = mergeProgress(P, mine); P.owner = uid; saveLocalOnly(); }
-    m.close(); sync.syncNow(); openHome();
+    m.close(); sync.syncNow().then(settle); openHome();
   };
   $('migYes').onclick = () => done(true);
   $('migNo').onclick = () => done(false);
@@ -2482,7 +2485,19 @@ async function boot2() {
     await new Promise(r => setTimeout(r, 250));       // daj czas na wczytanie zapisu konta po zalogowaniu
     for (let i = 0; i < 2400 && $('modal').open; i++) await new Promise(r => setTimeout(r, 250)); // np. pytanie o przeniesienie postępu
   }
+  // zalogowany: najpierw pobierz postęp z konta – inaczej na nowym komputerze pytalibyśmy o poziom kogoś, kto już się uczy
+  let cloudOk = true;
+  if (sync.cloud.user) {
+    const r = await Promise.race([authSettled || sync.syncNow(), new Promise(res => setTimeout(() => res('timeout'), 20000))]);
+    cloudOk = r === true;
+    for (let i = 0; i < 2400 && $('modal').open; i++) await new Promise(res => setTimeout(res, 250));
+  }
+  if (hasProgress(P) || P.profile.level >= 0) { if (!S.tourSeen && hasProgress(P)) { S.tourSeen = true; save(); } }
   maybeTour();
+  if (P.profile.level < 0 && sync.cloud.user && !cloudOk) {
+    // nie udało się pobrać zapisu z konta – nie pytaj o poziom, spróbuj ponownie w tle
+    openHome(); toast('Nie udało się pobrać postępu z konta. Spróbuję ponownie, gdy wróci połączenie.', 6000); return;
+  }
   if (P.profile.level < 0) { openLesson(GROUPS[LEVELS[0].startIdx].ids[0], { force: true }); chooseLevel(true); return; }
   const back = C.comeback(P);
   if (P.pos || hasProgress(P)) openHome(); else openLesson(C.curId(P), { force: true, resume: true });

@@ -298,3 +298,10 @@ Znalezione i poprawione: powitanie „Dobry wieczór” jako nagłówek ekranu S
 - Dźwięki sukcesu i błędu są domyślnie ok. 1,5× głośniejsze niż w 2.3 (60% na nowym suwaku).
 - „Audio i MIDI” → „Po ćwiczeniu”: suwak głośności 0–100% (krok 5%); przesunięcie odtwarza próbkę, 0% wycisza. Ustawienie zapisuje się na komputerze.
 - Testy: v23_flow 25/25 (suwak, domyślna wartość, wyciszenie przy 0%).
+
+
+# Wersja 2.5.3 – logowanie na nowym komputerze nie pyta o poziom
+- Błąd (zgłoszony z Maca): po zalogowaniu na konto z postępem na komputerze, na którym aplikacja była pierwszy raz, pojawiało się pytanie o poziom („gram ze słuchu…”). Start aplikacji czekał tylko 0,25 s po zamknięciu ekranu logowania, a pobranie postępu z chmury trwa dłużej – pusty lokalny zapis miał jeszcze poziom „niewybrany”.
+- Poprawka: po zalogowaniu start czeka na pierwszą synchronizację (do 20 s, także po pytaniu o przeniesienie postępu gościa). Pytanie o poziom pojawia się tylko, gdy konto naprawdę jest nowe. Gdy pobranie się nie uda (brak sieci), aplikacja nie pyta o poziom, tylko informuje i ponawia synchronizację w tle.
+- Przewodnik nie startuje sam, jeśli konto ma już postęp.
+- Test regresji (accounts_flow, podstawiony serwer z opóźnieniem 1,2 s): na starej wersji FAIL (okno poziomu otwarte), na nowej PASS – 30/30.
